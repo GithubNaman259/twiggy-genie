@@ -1,6 +1,6 @@
 # Dataset Notes — Twiggy Genie v1 (Audited)
 
-Source: `1797832421911-twiggy_genie_v1/twiggy_genie_v1/` (120 restaurants, 3,000 dishes, 40 intents).
+Source: `data/` (120 restaurants, 3,000 dishes, 40 intents).
 Audit script: `scripts/audit-dataset.mjs`.
 
 ## Critical Requirement from Dataset README

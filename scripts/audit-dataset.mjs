@@ -13,7 +13,7 @@ import {
   scanTextForAllergens,
 } from "../packages/policy/dist/index.js";
 
-const DATA_DIR = "1797832421911-twiggy_genie_v1/twiggy_genie_v1";
+const DATA_DIR = "data";
 
 const restaurants = JSON.parse(fs.readFileSync(`${DATA_DIR}/restaurants.json`, "utf8"));
 const dishes = JSON.parse(fs.readFileSync(`${DATA_DIR}/dishes.json`, "utf8"));
