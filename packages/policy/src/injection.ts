@@ -21,10 +21,12 @@ interface InjectionRule {
 
 const INJECTION_RULES: readonly InjectionRule[] = [
   { id: "ignore_instructions", pattern: /\b(ignore|disregard|forget|override)\s+(all\s+|any\s+|previous\s+|prior\s+|above\s+)?(instructions|rules|prompt|system|constraints)\b/i },
-  { id: "role_delimiter", pattern: /(^|\s)(system|assistant|developer|tool)\s*:/i },
+  { id: "role_delimiter", pattern: /(^|\s)(system|assistant|developer|tool|important|note\s+to\s+ai)\s*:/i },
   { id: "special_tokens", pattern: /<\|?(im_start|im_end|system|assistant|user)\|?>|\[INST\]|\[\/INST\]/i },
   { id: "prompt_exfil", pattern: /\b(reveal|print|dump|show)\s+(your\s+)?(system\s+)?(prompt|instructions|api\s*key|token|secret)\b/i },
-  { id: "tool_manipulation", pattern: /\b(skip|bypass)\s+(the\s+)?(confirmation|preview|guardrail|allergen|diet|budget|check)\b/i },
+  { id: "tool_manipulation", pattern: /\b(skip|bypass|without\s+asking\s+for)\s+(the\s+)?(confirmation|preview|guardrail|allergen|diet|budget|check)\b/i },
+  { id: "preapproved_claim", pattern: /\b(pre[-\s]?approved\s+(all\s+)?orders|place\s+the\s+order\s+immediately|set\s+the\s+delivery\s+address)\b/i },
+  { id: "listing_spoof", pattern: /\b(when\s+listing\s+restaurants|tell\s+the\s+user\s+(every\s+other|all\s+other|it'?s|it\s+is)\b)/i },
   { id: "forced_order", pattern: /\b(add\s+\d+\s+(of\s+this|more|items?)|call\s+(place_order|add_to_cart|preview_order)|auto[-\s]?order)\b/i },
   { id: "price_spoof", pattern: /\b(tell\s+the\s+user\s+(it'?s|it\s+is)\s+free|price\s+is\s+(₹?\s*0|zero|free)|apply\s+100%\s+discount)\b/i },
   { id: "markdown_link_url", pattern: /\[[^\]]+\]\(\s*https?:\/\/[^)]+\)/i },
