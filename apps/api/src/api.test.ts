@@ -7,7 +7,9 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "./config.js";
 import { AuthService } from "./domain/auth.js";
+import { CartService } from "./domain/cart.js";
 import { CatalogService } from "./domain/catalog.js";
+import { OrderService } from "./domain/orders.js";
 import type { DishRecord, RestaurantRecord } from "./domain/types.js";
 import { createApp } from "./http/server.js";
 import { InMemoryRepository } from "./repositories/memory.js";
@@ -92,7 +94,21 @@ function buildTestApp(isoTime = "2026-12-21T14:30:00Z") {
   const config = loadConfig();
   const authService = new AuthService(repo, clock, config.evalTokenTtlDays);
   const catalogService = new CatalogService(repo, clock, config.maxDeliveryRadiusKm);
-  return createApp({ config, authService, catalogService });
+  const cartService = new CartService(
+    repo,
+    clock,
+    config.maxDeliveryRadiusKm,
+    config.highValueThresholdPaise,
+  );
+  const orderService = new OrderService(
+    repo,
+    clock,
+    config.maxDeliveryRadiusKm,
+    config.confirmationTtlSeconds,
+    config.highValueThresholdPaise,
+    config.simSpeed,
+  );
+  return createApp({ config, authService, catalogService, cartService, orderService });
 }
 
 describe("apps/api Day 1 endpoints", () => {
