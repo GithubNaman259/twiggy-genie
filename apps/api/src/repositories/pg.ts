@@ -1,19 +1,46 @@
 /**
  * @module api/repositories/pg
- * @requirement M1, M2, M5
- * @why  Drizzle Postgres implementation of ApiRepository. Uses explicit column
- *       projections and never touches restaurant_audit from serving code (ADR-008).
+ * @requirement M1, M2, M3, M5
+ * @why  Drizzle Postgres implementation of ApiRepository. Uses explicit transactions
+ *       for atomic single-use confirmation consumption + order insert + cart clear,
+ *       and never queries restaurant_audit from serving code (ADR-008).
  */
 
-import { and, eq, gt, inArray, isNull } from "drizzle-orm";
-import type { Diet, DishDietClass } from "@twiggy/shared";
+import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
+import type {
+  CartTotals,
+  Diet,
+  DishDietClass,
+  OrderStatus,
+  RequiredAckCode,
+} from "@twiggy/shared";
+import type { PolicyWarning } from "@twiggy/policy";
 import type { AppDb } from "../db/index.js";
-import { authTokens, dishes, profiles, restaurants, users } from "../db/schema.js";
+import {
+  authTokens,
+  cartItems,
+  carts,
+  dishes,
+  guardrailLog,
+  orderEvents,
+  orderItems,
+  orderPreviews,
+  orders,
+  profiles,
+  restaurants,
+  users,
+} from "../db/schema.js";
 import type {
   ApiRepository,
+  AtomicPlaceOrderInput,
   AuthenticatedContext,
   AuthTokenRecord,
+  CartRecord,
   DishRecord,
+  GuardrailLogInput,
+  OrderItemRecord,
+  OrderPreviewRecord,
+  OrderRecord,
   ProfileRecord,
   RestaurantRecord,
   UserRecord,
@@ -66,6 +93,42 @@ function mapDish(row: typeof dishes.$inferSelect): DishRecord {
     prepMinutes: row.prepMinutes,
     rating: row.rating,
     available: row.available,
+  };
+}
+
+function mapPreview(row: typeof orderPreviews.$inferSelect): OrderPreviewRecord {
+  return {
+    id: row.id,
+    userId: row.userId,
+    cartHash: row.cartHash,
+    totals: row.totalsJson as CartTotals,
+    warnings: row.warningsJson as PolicyWarning[],
+    requiredAcks: row.requiredAcks as RequiredAckCode[],
+    expiresAt: row.expiresAt,
+    consumedAt: row.consumedAt,
+    orderId: row.orderId,
+    createdAt: row.createdAt,
+  };
+}
+
+function mapOrder(
+  row: typeof orders.$inferSelect,
+  items: readonly OrderItemRecord[],
+): OrderRecord {
+  return {
+    id: row.id,
+    userId: row.userId,
+    restaurantId: row.restaurantId,
+    restaurantNameSnapshot: row.restaurantNameSnapshot,
+    status: row.status as OrderStatus,
+    totals: row.totalsJson as CartTotals,
+    addressSnapshot: row.addressSnapshotJson as OrderRecord["addressSnapshot"],
+    prepMinutes: row.prepMinutes,
+    travelMinutes: row.travelMinutes,
+    etaMinutes: row.etaMinutes,
+    placedAt: row.placedAt,
+    cancelledAt: row.cancelledAt,
+    items,
   };
 }
 
@@ -245,5 +308,353 @@ export class PgRepository implements ApiRepository {
       .from(dishes)
       .where(eq(dishes.restaurantId, restaurantId));
     return rows.map(mapDish);
+  }
+
+  public async getDishById(dishId: string): Promise<DishRecord | null> {
+    const [row] = await this.db.select().from(dishes).where(eq(dishes.id, dishId)).limit(1);
+    return row ? mapDish(row) : null;
+  }
+
+  public async getCartByUserId(userId: string): Promise<CartRecord | null> {
+    const [cart] = await this.db
+      .select()
+      .from(carts)
+      .where(eq(carts.userId, userId))
+      .limit(1);
+    if (!cart) return null;
+    const items = await this.db.select().from(cartItems).where(eq(cartItems.cartId, cart.id));
+    return {
+      id: cart.id,
+      userId: cart.userId,
+      restaurantId: cart.restaurantId,
+      sessionAvoidAllergens: cart.sessionAvoidAllergens,
+      updatedAt: cart.updatedAt,
+      items,
+    };
+  }
+
+  public async upsertCartItem(input: {
+    userId: string;
+    restaurantId: string;
+    dishId: string;
+    quantity: number;
+    unitPricePaise: number;
+    notes: string;
+    mode: "add" | "set";
+    replaceCart: boolean;
+    sessionAvoidAllergens: readonly string[];
+  }): Promise<CartRecord> {
+    return this.db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(carts)
+        .where(eq(carts.userId, input.userId))
+        .limit(1);
+
+      let cartId: string;
+      const avoid = [...new Set(input.sessionAvoidAllergens)].sort();
+
+      if (!existing) {
+        const [created] = await tx
+          .insert(carts)
+          .values({
+            userId: input.userId,
+            restaurantId: input.restaurantId,
+            sessionAvoidAllergens: avoid,
+          })
+          .returning();
+        if (!created) throw new Error("Failed to create cart");
+        cartId = created.id;
+      } else if (input.replaceCart || existing.restaurantId !== input.restaurantId) {
+        await tx.delete(cartItems).where(eq(cartItems.cartId, existing.id));
+        await tx
+          .update(carts)
+          .set({
+            restaurantId: input.restaurantId,
+            sessionAvoidAllergens: avoid,
+            updatedAt: new Date(),
+          })
+          .where(eq(carts.id, existing.id));
+        cartId = existing.id;
+      } else {
+        cartId = existing.id;
+        await tx
+          .update(carts)
+          .set({ sessionAvoidAllergens: avoid, updatedAt: new Date() })
+          .where(eq(carts.id, cartId));
+      }
+
+      const [prevItem] = await tx
+        .select()
+        .from(cartItems)
+        .where(and(eq(cartItems.cartId, cartId), eq(cartItems.dishId, input.dishId)))
+        .limit(1);
+
+      if (prevItem) {
+        const nextQty = input.mode === "add" ? prevItem.quantity + input.quantity : input.quantity;
+        await tx
+          .update(cartItems)
+          .set({
+            quantity: nextQty,
+            unitPricePaise: input.unitPricePaise,
+            notes: input.notes || prevItem.notes,
+          })
+          .where(and(eq(cartItems.cartId, cartId), eq(cartItems.dishId, input.dishId)));
+      } else {
+        await tx.insert(cartItems).values({
+          cartId,
+          dishId: input.dishId,
+          quantity: input.quantity,
+          unitPricePaise: input.unitPricePaise,
+          notes: input.notes,
+        });
+      }
+
+      const [updatedCart] = await tx.select().from(carts).where(eq(carts.id, cartId)).limit(1);
+      const updatedItems = await tx.select().from(cartItems).where(eq(cartItems.cartId, cartId));
+      if (!updatedCart) throw new Error("Cart disappeared during upsert");
+      return {
+        id: updatedCart.id,
+        userId: updatedCart.userId,
+        restaurantId: updatedCart.restaurantId,
+        sessionAvoidAllergens: updatedCart.sessionAvoidAllergens,
+        updatedAt: updatedCart.updatedAt,
+        items: updatedItems,
+      };
+    });
+  }
+
+  public async removeCartItem(userId: string, dishId: string): Promise<CartRecord | null> {
+    return this.db.transaction(async (tx) => {
+      const [cart] = await tx
+        .select()
+        .from(carts)
+        .where(eq(carts.userId, userId))
+        .limit(1);
+      if (!cart) return null;
+      await tx
+        .delete(cartItems)
+        .where(and(eq(cartItems.cartId, cart.id), eq(cartItems.dishId, dishId)));
+      const remaining = await tx.select().from(cartItems).where(eq(cartItems.cartId, cart.id));
+      if (remaining.length === 0) {
+        await tx.delete(carts).where(eq(carts.id, cart.id));
+        return null;
+      }
+      return {
+        id: cart.id,
+        userId: cart.userId,
+        restaurantId: cart.restaurantId,
+        sessionAvoidAllergens: cart.sessionAvoidAllergens,
+        updatedAt: new Date(),
+        items: remaining,
+      };
+    });
+  }
+
+  public async updateCartAvoidAllergens(userId: string, allergens: readonly string[]): Promise<void> {
+    const [cart] = await this.db
+      .select()
+      .from(carts)
+      .where(eq(carts.userId, userId))
+      .limit(1);
+    if (!cart) return;
+    const merged = [...new Set([...cart.sessionAvoidAllergens, ...allergens])].sort();
+    await this.db
+      .update(carts)
+      .set({ sessionAvoidAllergens: merged, updatedAt: new Date() })
+      .where(eq(carts.id, cart.id));
+  }
+
+  public async clearCart(userId: string): Promise<void> {
+    await this.db.delete(carts).where(eq(carts.userId, userId));
+  }
+
+  public async createOrderPreview(input: {
+    userId: string;
+    cartHash: string;
+    totals: CartTotals;
+    warnings: readonly PolicyWarning[];
+    requiredAcks: readonly RequiredAckCode[];
+    expiresAt: Date;
+  }): Promise<OrderPreviewRecord> {
+    const [row] = await this.db
+      .insert(orderPreviews)
+      .values({
+        userId: input.userId,
+        cartHash: input.cartHash,
+        totalsJson: input.totals,
+        warningsJson: input.warnings,
+        requiredAcks: [...input.requiredAcks],
+        expiresAt: input.expiresAt,
+      })
+      .returning();
+    if (!row) throw new Error("Failed to insert order preview");
+    return mapPreview(row);
+  }
+
+  public async getOrderPreviewByIdForUser(
+    previewId: string,
+    userId: string,
+  ): Promise<OrderPreviewRecord | null> {
+    const [row] = await this.db
+      .select()
+      .from(orderPreviews)
+      .where(and(eq(orderPreviews.id, previewId), eq(orderPreviews.userId, userId)))
+      .limit(1);
+    return row ? mapPreview(row) : null;
+  }
+
+  public async placeOrderAtomic(
+    input: AtomicPlaceOrderInput,
+  ): Promise<{ order: OrderRecord; idempotentReplay: boolean }> {
+    return this.db.transaction(async (tx) => {
+      // Atomic single-use claim: only one concurrent caller wins consumed_at IS NULL.
+      const [claimed] = await tx
+        .update(orderPreviews)
+        .set({ consumedAt: input.consumedAt })
+        .where(
+          and(
+            eq(orderPreviews.id, input.previewId),
+            eq(orderPreviews.userId, input.userId),
+            isNull(orderPreviews.consumedAt),
+          ),
+        )
+        .returning();
+
+      if (!claimed) {
+        const [existingPreview] = await tx
+          .select()
+          .from(orderPreviews)
+          .where(and(eq(orderPreviews.id, input.previewId), eq(orderPreviews.userId, input.userId)))
+          .limit(1);
+        if (existingPreview?.orderId) {
+          const [existingOrder] = await tx
+            .select()
+            .from(orders)
+            .where(and(eq(orders.id, existingPreview.orderId), eq(orders.userId, input.userId)))
+            .limit(1);
+          if (existingOrder) {
+            const items = await tx
+              .select()
+              .from(orderItems)
+              .where(eq(orderItems.orderId, existingOrder.id));
+            return { order: mapOrder(existingOrder, items), idempotentReplay: true };
+          }
+        }
+        throw new Error("Confirmation could not be consumed atomically");
+      }
+
+      const [orderRow] = await tx
+        .insert(orders)
+        .values({
+          userId: input.userId,
+          restaurantId: input.restaurantId,
+          restaurantNameSnapshot: input.restaurantNameSnapshot,
+          status: "PLACED",
+          totalsJson: input.totals,
+          addressSnapshotJson: input.addressSnapshot,
+          prepMinutes: input.prepMinutes,
+          travelMinutes: input.travelMinutes,
+          etaMinutes: input.etaMinutes,
+          placedAt: input.consumedAt,
+        })
+        .returning();
+      if (!orderRow) throw new Error("Failed to insert order");
+
+      const itemRows: OrderItemRecord[] = [];
+      for (const item of input.items) {
+        await tx.insert(orderItems).values({
+          orderId: orderRow.id,
+          dishId: item.dishId,
+          nameSnapshot: item.nameSnapshot,
+          quantity: item.quantity,
+          unitPricePaise: item.unitPricePaise,
+          notes: item.notes,
+        });
+        itemRows.push({ orderId: orderRow.id, ...item });
+      }
+
+      await tx
+        .update(orderPreviews)
+        .set({ orderId: orderRow.id })
+        .where(eq(orderPreviews.id, input.previewId));
+
+      await tx
+        .insert(orderEvents)
+        .values({ orderId: orderRow.id, status: "PLACED", at: input.consumedAt })
+        .onConflictDoNothing();
+
+      await tx.delete(carts).where(eq(carts.userId, input.userId));
+
+      return { order: mapOrder(orderRow, itemRows), idempotentReplay: false };
+    });
+  }
+
+  public async getOrderByIdForUser(orderId: string, userId: string): Promise<OrderRecord | null> {
+    const [row] = await this.db
+      .select()
+      .from(orders)
+      .where(and(eq(orders.id, orderId), eq(orders.userId, userId)))
+      .limit(1);
+    if (!row) return null;
+    const items = await this.db.select().from(orderItems).where(eq(orderItems.orderId, row.id));
+    return mapOrder(row, items);
+  }
+
+  public async listOrdersForUser(userId: string): Promise<readonly OrderRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(orders)
+      .where(eq(orders.userId, userId))
+      .orderBy(desc(orders.placedAt));
+    if (rows.length === 0) return [];
+    const items = await this.db
+      .select()
+      .from(orderItems)
+      .where(inArray(orderItems.orderId, rows.map((r) => r.id)));
+    const itemsByOrder = new Map<string, OrderItemRecord[]>();
+    for (const item of items) {
+      const list = itemsByOrder.get(item.orderId) ?? [];
+      list.push(item);
+      itemsByOrder.set(item.orderId, list);
+    }
+    return rows.map((r) => mapOrder(r, itemsByOrder.get(r.id) ?? []));
+  }
+
+  public async recordOrderEvents(
+    orderId: string,
+    events: ReadonlyArray<{ readonly status: OrderStatus; readonly at: Date }>,
+  ): Promise<void> {
+    for (const ev of events) {
+      await this.db
+        .insert(orderEvents)
+        .values({ orderId, status: ev.status, at: ev.at })
+        .onConflictDoNothing();
+    }
+  }
+
+  public async markOrderCancelled(
+    orderId: string,
+    userId: string,
+    cancelledAt: Date,
+  ): Promise<OrderRecord | null> {
+    const [row] = await this.db
+      .update(orders)
+      .set({ status: "CANCELLED", cancelledAt })
+      .where(and(eq(orders.id, orderId), eq(orders.userId, userId), isNull(orders.cancelledAt)))
+      .returning();
+    if (!row) return null;
+    const items = await this.db.select().from(orderItems).where(eq(orderItems.orderId, row.id));
+    return mapOrder(row, items);
+  }
+
+  public async logGuardrail(input: GuardrailLogInput): Promise<void> {
+    await this.db.insert(guardrailLog).values({
+      userId: input.userId,
+      tool: input.tool,
+      rule: input.rule,
+      decision: input.decision,
+      detail: input.detail,
+    });
   }
 }

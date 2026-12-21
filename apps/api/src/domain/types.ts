@@ -5,7 +5,8 @@
  *       handlers run on Postgres (Neon/local) and in-memory tests.
  */
 
-import type { Diet, DishDietClass } from "@twiggy/shared";
+import type { CartTotals, Diet, DishDietClass, OrderStatus, RequiredAckCode } from "@twiggy/shared";
+import type { PolicyWarning } from "@twiggy/policy";
 
 export interface UserRecord {
   readonly id: string;
@@ -68,6 +69,88 @@ export interface DishRecord {
   readonly available: boolean;
 }
 
+export interface CartItemRecord {
+  readonly cartId: string;
+  readonly dishId: string;
+  readonly quantity: number;
+  readonly unitPricePaise: number;
+  readonly notes: string;
+}
+
+export interface CartRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly restaurantId: string;
+  readonly sessionAvoidAllergens: readonly string[];
+  readonly updatedAt: Date;
+  readonly items: readonly CartItemRecord[];
+}
+
+export interface OrderPreviewRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly cartHash: string;
+  readonly totals: CartTotals;
+  readonly warnings: readonly PolicyWarning[];
+  readonly requiredAcks: readonly RequiredAckCode[];
+  readonly expiresAt: Date;
+  readonly consumedAt: Date | null;
+  readonly orderId: string | null;
+  readonly createdAt: Date;
+}
+
+export interface OrderItemRecord {
+  readonly orderId: string;
+  readonly dishId: string;
+  readonly nameSnapshot: string;
+  readonly quantity: number;
+  readonly unitPricePaise: number;
+  readonly notes: string;
+}
+
+export interface OrderRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly restaurantId: string;
+  readonly restaurantNameSnapshot: string;
+  readonly status: OrderStatus;
+  readonly totals: CartTotals;
+  readonly addressSnapshot: {
+    readonly city: string;
+    readonly addressLine: string;
+    readonly lat: number;
+    readonly lng: number;
+  };
+  readonly prepMinutes: number;
+  readonly travelMinutes: number;
+  readonly etaMinutes: number;
+  readonly placedAt: Date;
+  readonly cancelledAt: Date | null;
+  readonly items: readonly OrderItemRecord[];
+}
+
+export interface AtomicPlaceOrderInput {
+  readonly previewId: string;
+  readonly userId: string;
+  readonly consumedAt: Date;
+  readonly restaurantId: string;
+  readonly restaurantNameSnapshot: string;
+  readonly totals: CartTotals;
+  readonly addressSnapshot: OrderRecord["addressSnapshot"];
+  readonly prepMinutes: number;
+  readonly travelMinutes: number;
+  readonly etaMinutes: number;
+  readonly items: ReadonlyArray<Omit<OrderItemRecord, "orderId">>;
+}
+
+export interface GuardrailLogInput {
+  readonly userId: string | null;
+  readonly tool: string;
+  readonly rule: string;
+  readonly decision: "block" | "warn" | "sanitize";
+  readonly detail: string;
+}
+
 export interface AuthenticatedContext {
   readonly userId: string;
   readonly email: string;
@@ -102,4 +185,46 @@ export interface ApiRepository {
   getRestaurantById(restaurantId: string): Promise<RestaurantRecord | null>;
   listDishesByRestaurantIds(restaurantIds: readonly string[]): Promise<readonly DishRecord[]>;
   listDishesByRestaurantId(restaurantId: string): Promise<readonly DishRecord[]>;
+  getDishById(dishId: string): Promise<DishRecord | null>;
+
+  // Cart
+  getCartByUserId(userId: string): Promise<CartRecord | null>;
+  upsertCartItem(input: {
+    userId: string;
+    restaurantId: string;
+    dishId: string;
+    quantity: number;
+    unitPricePaise: number;
+    notes: string;
+    mode: "add" | "set";
+    replaceCart: boolean;
+    sessionAvoidAllergens: readonly string[];
+  }): Promise<CartRecord>;
+  removeCartItem(userId: string, dishId: string): Promise<CartRecord | null>;
+  updateCartAvoidAllergens(userId: string, allergens: readonly string[]): Promise<void>;
+  clearCart(userId: string): Promise<void>;
+
+  // Order previews & orders
+  createOrderPreview(input: {
+    userId: string;
+    cartHash: string;
+    totals: CartTotals;
+    warnings: readonly PolicyWarning[];
+    requiredAcks: readonly RequiredAckCode[];
+    expiresAt: Date;
+  }): Promise<OrderPreviewRecord>;
+  getOrderPreviewByIdForUser(previewId: string, userId: string): Promise<OrderPreviewRecord | null>;
+  placeOrderAtomic(
+    input: AtomicPlaceOrderInput,
+  ): Promise<{ order: OrderRecord; idempotentReplay: boolean }>;
+  getOrderByIdForUser(orderId: string, userId: string): Promise<OrderRecord | null>;
+  listOrdersForUser(userId: string): Promise<readonly OrderRecord[]>;
+  recordOrderEvents(
+    orderId: string,
+    events: ReadonlyArray<{ readonly status: OrderStatus; readonly at: Date }>,
+  ): Promise<void>;
+  markOrderCancelled(orderId: string, userId: string, cancelledAt: Date): Promise<OrderRecord | null>;
+
+  // Guardrail audit log
+  logGuardrail(input: GuardrailLogInput): Promise<void>;
 }

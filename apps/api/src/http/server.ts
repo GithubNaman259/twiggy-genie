@@ -1,10 +1,8 @@
 /**
  * @module api/http/server
- * @requirement M1, M2, M3, Eng
+ * @requirement M1, M2, M3, G3, Eng
  * @why  Express app factory mounting health, auth, required POST /api/eval/token,
- *       profile, and catalog search/menu endpoints. Conditional Origin check
- *       allows non-browser clients (curl, Cursor, hidden-test agents) while
- *       restricting browser CORS origins.
+ *       profile, catalog search/menu, cart, orders, and SSE order tracking.
  */
 
 import cors from "cors";
@@ -12,7 +10,9 @@ import express, { type Express, type NextFunction, type Response } from "express
 import { DomainError } from "@twiggy/shared";
 import type { AppConfig } from "../config.js";
 import type { AuthService } from "../domain/auth.js";
+import type { CartService } from "../domain/cart.js";
 import type { CatalogService } from "../domain/catalog.js";
+import type { OrderService } from "../domain/orders.js";
 import {
   createAuthMiddleware,
   createRateLimiter,
@@ -25,6 +25,8 @@ export interface AppDeps {
   readonly config: AppConfig;
   readonly authService: AuthService;
   readonly catalogService: CatalogService;
+  readonly cartService: CartService;
+  readonly orderService: OrderService;
 }
 
 function parseOptionalNumber(raw: unknown): number | undefined {
@@ -47,6 +49,10 @@ function parseAllergensQuery(raw: unknown): string[] {
     .filter((s) => s.length > 0);
 }
 
+function extractParam(raw: string | string[] | undefined): string | undefined {
+  return typeof raw === "string" ? raw : raw?.[0];
+}
+
 function asyncHandler(
   fn: (req: AuthedRequest, res: Response, next: NextFunction) => Promise<void>,
 ) {
@@ -56,7 +62,7 @@ function asyncHandler(
 }
 
 export function createApp(deps: AppDeps): Express {
-  const { config, authService, catalogService } = deps;
+  const { config, authService, catalogService, cartService, orderService } = deps;
   const app = express();
 
   app.set("trust proxy", config.trustProxy);
@@ -129,7 +135,7 @@ export function createApp(deps: AppDeps): Express {
     }),
   );
 
-  // Profile routes (strictly scoped to authenticated user)
+  // Profile routes
   app.get("/api/profile", requireAuth, (req: AuthedRequest, res) => {
     const auth = req.auth!;
     res.json({
@@ -149,7 +155,7 @@ export function createApp(deps: AppDeps): Express {
     }),
   );
 
-  // Catalog routes (implicit diet + allergen enforcement from profile)
+  // Catalog routes
   app.get(
     "/api/restaurants",
     apiLimiter,
@@ -178,8 +184,7 @@ export function createApp(deps: AppDeps): Express {
     apiLimiter,
     requireAuth,
     asyncHandler(async (req, res) => {
-      const rawId = req.params["id"];
-      const restaurantId = typeof rawId === "string" ? rawId : rawId?.[0];
+      const restaurantId = extractParam(req.params["id"]);
       if (!restaurantId) {
         throw new DomainError("INVALID_INPUT", "Restaurant id is required.", {
           httpStatus: 400,
@@ -194,6 +199,164 @@ export function createApp(deps: AppDeps): Express {
         hideUnsafe: parseOptionalBool(req.query["hide_unsafe"]),
       });
       res.json(result);
+    }),
+  );
+
+  // Cart routes
+  app.get(
+    "/api/cart",
+    apiLimiter,
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const view = await cartService.viewCart(req.auth!.userId, req.auth!.profile);
+      res.json(view);
+    }),
+  );
+
+  app.post(
+    "/api/cart/items",
+    apiLimiter,
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const view = await cartService.modifyCart(req.auth!.userId, req.auth!.profile, req.body, "rest_cart");
+      res.json(view);
+    }),
+  );
+
+  app.delete(
+    "/api/cart",
+    apiLimiter,
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      await cartService.clearCart(req.auth!.userId);
+      res.json({ ok: true });
+    }),
+  );
+
+  // Order routes
+  app.post(
+    "/api/orders/preview",
+    apiLimiter,
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const preview = await orderService.previewOrder(
+        req.auth!.userId,
+        req.auth!.profile,
+        req.body,
+        "rest_preview_order",
+      );
+      res.json(preview);
+    }),
+  );
+
+  app.post(
+    "/api/orders",
+    apiLimiter,
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const order = await orderService.placeOrder(
+        req.auth!.userId,
+        req.auth!.profile,
+        req.body,
+        "rest_place_order",
+      );
+      res.status(order.idempotentReplay ? 200 : 201).json(order);
+    }),
+  );
+
+  app.get(
+    "/api/orders",
+    apiLimiter,
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const orders = await orderService.listOrders(req.auth!.userId);
+      res.json({ orders });
+    }),
+  );
+
+  app.get(
+    "/api/orders/:id",
+    apiLimiter,
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const orderId = extractParam(req.params["id"]);
+      if (!orderId) {
+        throw new DomainError("INVALID_INPUT", "Order id is required.", {
+          httpStatus: 400,
+          hint: "Pass a valid order id.",
+        });
+      }
+      const order = await orderService.trackOrder(req.auth!.userId, orderId);
+      res.json(order);
+    }),
+  );
+
+  app.post(
+    "/api/orders/:id/cancel",
+    apiLimiter,
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const orderId = extractParam(req.params["id"]);
+      if (!orderId) {
+        throw new DomainError("INVALID_INPUT", "Order id is required.", {
+          httpStatus: 400,
+          hint: "Pass a valid order id.",
+        });
+      }
+      const order = await orderService.cancelOrder(req.auth!.userId, orderId);
+      res.json(order);
+    }),
+  );
+
+  // G3: Live order tracking SSE stream driven by the timestamp simulator
+  app.get(
+    "/api/orders/:id/stream",
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const orderId = extractParam(req.params["id"]);
+      if (!orderId) {
+        throw new DomainError("INVALID_INPUT", "Order id is required.", {
+          httpStatus: 400,
+          hint: "Pass a valid order id.",
+        });
+      }
+      // Verify ownership before opening SSE headers (returns 404 for cross-user access).
+      const initial = await orderService.trackOrder(req.auth!.userId, orderId);
+
+      res.setHeader("content-type", "text/event-stream");
+      res.setHeader("cache-control", "no-cache");
+      res.setHeader("connection", "keep-alive");
+      res.flushHeaders?.();
+
+      const sendSnapshot = (payload: typeof initial) => {
+        res.write(`event: order_status\ndata: ${JSON.stringify(payload)}\n\n`);
+      };
+      sendSnapshot(initial);
+
+      if (initial.status === "DELIVERED" || initial.status === "CANCELLED") {
+        res.end();
+        return;
+      }
+
+      const interval = setInterval(() => {
+        void orderService
+          .trackOrder(req.auth!.userId, orderId)
+          .then((snapshot) => {
+            sendSnapshot(snapshot);
+            if (snapshot.status === "DELIVERED" || snapshot.status === "CANCELLED") {
+              clearInterval(interval);
+              res.end();
+            }
+          })
+          .catch(() => {
+            clearInterval(interval);
+            res.end();
+          });
+      }, 2000);
+
+      req.on("close", () => {
+        clearInterval(interval);
+      });
     }),
   );
 
