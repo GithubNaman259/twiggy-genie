@@ -56,3 +56,22 @@ Running chronological log of every build step: **what succeeded**, **what went w
   1. Created reusable `scripts/audit-dataset.mjs` instead of inline `node -e`.
   2. Added `important`, `preapproved_claim`, and `listing_spoof` rules to `packages/policy/src/injection.ts`, plus regression tests covering all 3 dataset injection templates. Re-ran `tsc`, Vitest (6/6 passing), and `scripts/audit-dataset.mjs` — **8/8 injected descriptions flagged**, **0 false positives** across all 3,000 dishes.
 
+### Step 1.7: Organize `data/` and scaffold `apps/api` (Day 1 complete)
+- **What succeeded:**
+  - Moved the official dataset cleanly into `data/` and verified `origin` points to `https://github.com/GithubNaman259/twiggy-genie.git`.
+  - Documented the 100% free ($0, no credit card) stack as **ADR-011** (GitHub Actions + Neon Singapore + Render Singapore + free keep-alive ping + Vercel Hobby + Google AI Studio / Groq free tiers).
+  - Built `apps/api` with:
+    - Drizzle Postgres schema preserving exact dataset IDs (`R001`–`R120`, `D0001`–`D3000`), `spice_level` `0..5`, additive `carts.session_avoid_allergens`, and `restaurant_audit` table separating `description_raw` from the serving `restaurants` table.
+    - Idempotent `0001_init.sql` migration runner and idempotent `seed.ts` script.
+    - Structured JSON logger with recursive secret redaction (`authorization`, `token`, `password`, `cookie`, `api_key`).
+    - `scryptSync` + `timingSafeEqual` password hashing (no native Windows addon compile issues), opaque `tw_` tokens hashed with SHA-256 at rest, shared auth middleware (no dangling `resource_metadata` header), conditional `Origin` CORS, `trust proxy`, and grader-safe burst rate limiting (120/min/IP on `/api/eval/token`).
+    - Exact `POST /api/eval/token` contract (4 diets + aliases, deterministic city centroids, 400 listing valid values), signup/login/logout/profile routes, and dish-level `/api/restaurants` + `/api/restaurants/:id/menu` with implicit safety enforcement.
+    - Passed `npm run build`, `npm run typecheck`, and **17/17 tests** (`shared`: 6, `policy`: 6, `api`: 5 against the real 120-restaurant, 3,000-dish dataset).
+- **What went wrong:**
+  1. First `npm install` attempt for `apps/api` inside the offline sandbox failed fast with `ENOTFOUND` (16s using `--fetch-retries=0 --fetch-timeout=8000`).
+  2. Initial `tsc -p tsconfig.build.json` failed with 1 error (`TS2345`) in `apps/api/src/http/server.ts` because `@types/express@5` types `req.params["id"]` as `string | string[]`.
+- **How it was fixed:**
+  1. Re-ran `npm install` with network access enabled (129 packages added cleanly).
+  2. Narrowed `req.params["id"]` via `typeof rawId === "string" ? rawId : rawId?.[0]` before passing to `catalogService.getMenu`. Re-ran `build`, `typecheck`, and `test` — all green.
+- **Note for live deploy:** Actual Neon/Render deployment and running `db:migrate` + `db:seed` against Postgres happen as soon as free-tier `DATABASE_URL` is added to `.env`.
+

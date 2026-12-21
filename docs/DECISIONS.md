@@ -84,3 +84,17 @@ Each ADR documents the context, decision, rejected alternatives, and trade-offs 
 - **Req:** M6
 - **Context:** Grading our own policy engine would mask shared bugs.
 - **Decision:** Keep `evals/` verifier logic standalone, checking final cart/orders directly against raw `data/*.json` without importing `packages/policy` or `packages/shared` business rules. Hold out synthetic adversarial tasks from prompt tuning.
+
+## ADR-011: 100% Free ($0, No Credit Card) Hosting & LLM Stack
+- **Req:** Eng, M6
+- **Context:** Project constraint requires zero paid services ("not a single penny").
+- **Decision:**
+  - **Source & CI:** GitHub Public repo + GitHub Actions (unlimited free minutes for public repos) + `gitleaks-action`.
+  - **Postgres DB:** **Neon** free tier (Singapore `ap-southeast-1`, no credit card).
+  - **API Host:** **Render** Web Service free tier (Singapore, no credit card) paired with a free **cron-job.org / UptimeRobot** keep-alive ping on `/healthz` every 5–10 minutes during demos/evaluation to mitigate 15-minute idle sleep.
+  - **Web Host:** **Vercel** Hobby free tier (`sin1` region, Deployment Protection disabled before submission).
+  - **LLM Providers:** **Google AI Studio** (`GEMINI_API_KEY`, `gemini-2.5-flash` free tier) primary + **Groq** (`GROQ_API_KEY`, free tier) fallback for rate-limit resilience during evals.
+- **Rejected alternatives:**
+  - *Fly.io / Railway:* Require a credit card or transition off trial into paid plans.
+  - *Separate Redis for rate limiting:* Adds paid/extra infra; in-memory fixed-window limiter is sufficient for a single free-tier container (honestly documented limitation).
+- **Trade-off:** Render free tier sleeps if unpinged for >15 min; external keep-alive ping keeps it warm at $0 cost during grading windows.

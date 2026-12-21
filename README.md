@@ -18,11 +18,11 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for full system and ER diagrams, and [doc
 
 | ID | Feature | Status |
 |---|---|---|
-| M1 | Sign up/login, profile (4 diets, allergens, budget, city), per-user isolation, `POST /api/eval/token` | Planned (Day 1) |
-| M2 | Search filters, Haversine ETA, carts, orders, timestamp-derived simulator, closed-restaurant guard | Planned (Day 1–2) |
+| M1 | Sign up/login, profile (4 diets, allergens, budget, city), per-user isolation, `POST /api/eval/token` | Day 1 complete (live DB deploy pending `.env`) |
+| M2 | Search filters, Haversine ETA, carts, orders, timestamp-derived simulator, closed-restaurant guard | Search/menu/ETA/clock complete (Day 1); carts/orders/sim Day 2 |
 | M3 | Remote `/mcp` (exact 8 tools, typed schemas, confirmation ID flow) | Planned (Day 3) |
 | M4 | Genie agent on `/mcp`, multi-turn edits, `ask_clarification`, `ConfirmationGate` | Planned (Day 4) |
-| M5 | Code-level policy engine (`packages/policy`) + injection defense | Core complete (12/12 unit tests passing); property tests & DB wiring pending dataset |
+| M5 | Code-level policy engine (`packages/policy`) + injection defense | Core complete (8/8 dataset injections flagged, 0 false positives); property tests Day 2 |
 | M6 | Eval runner (≥25 / 40 intents × 3 repeats) + independent verifier | Planned (Day 4–5) |
 | G1 | Streaming replies + readable tool-call trace + live cart panel | Planned (Day 4) |
 | G2 | Preference memory ("your usual?") | Planned (Day 5) |
