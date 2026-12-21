@@ -11,7 +11,7 @@ export const ETA_CONFIG = {
   roadFactor: 1.3, // straight-line -> approximate urban road distance
   avgSpeedKmh: 25, // average urban delivery speed in Indian metros
   pickupBufferMinutes: 5, // rider pickup + handoff buffer
-  defaultMaxRadiusKm: 10,
+  defaultMaxRadiusKm: 20, // covers all 6 dataset metro spans (max road dist from centroid ~15.9 km)
 } as const;
 
 export interface GeoPoint {

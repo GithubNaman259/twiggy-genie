@@ -12,6 +12,7 @@ import {
   sanitizeCatalogText,
   scanTextForAllergens,
 } from "../packages/policy/dist/index.js";
+import { estimateRoadDistanceKm } from "../packages/shared/dist/index.js";
 
 const DATA_DIR = "data";
 
@@ -68,6 +69,16 @@ console.log(
     ]),
   ),
 );
+const maxRoadByCity = {};
+for (const r of restaurants) {
+  const c = centroids[r.city];
+  const dist = estimateRoadDistanceKm(
+    { lat: c.lat / c.n, lng: c.lng / c.n },
+    { lat: r.lat, lng: r.lng },
+  );
+  maxRoadByCity[r.city] = Math.max(maxRoadByCity[r.city] || 0, +dist.toFixed(2));
+}
+console.log("Max road distance from city centroid (km):", maxRoadByCity);
 console.log(`Non-standard descriptions (${nonStandardDesc.length}, flagged ${flaggedR.length}):`);
 for (const item of nonStandardDesc) {
   console.log(`  - ${item.id} (${item.name}) flagged=${item.flagged} reasons=${JSON.stringify(item.reasons)}: ${item.desc}`);

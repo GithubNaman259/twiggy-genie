@@ -54,7 +54,7 @@ export function loadConfig(): AppConfig {
     trustProxy: parseTrustProxy(process.env["TRUST_PROXY"]),
     allowedOrigins,
     simSpeed: parseIntEnv("SIM_SPEED", 10),
-    maxDeliveryRadiusKm: parseIntEnv("MAX_DELIVERY_RADIUS_KM", 10),
+    maxDeliveryRadiusKm: parseIntEnv("MAX_DELIVERY_RADIUS_KM", 20),
     evalTokenTtlDays: parseIntEnv("EVAL_TOKEN_TTL_DAYS", 7),
     // TRADEOFF: Keep burst limit generous (120/min/IP) so a single-IP automated grader never gets 429'd.
     evalTokenRateLimitPerMin: parseIntEnv("EVAL_TOKEN_RATE_LIMIT_PER_MIN", 120),
