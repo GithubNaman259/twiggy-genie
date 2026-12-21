@@ -8,12 +8,16 @@
   },
   "workspaces": [
     "packages/shared",
-    "packages/policy"
+    "packages/policy",
+    "apps/api"
   ],
   "scripts": {
-    "build": "npm run build -w @twiggy/shared && npm run build -w @twiggy/policy",
-    "typecheck": "npm run typecheck -w @twiggy/shared && npm run typecheck -w @twiggy/policy",
-    "test": "npm run test -w @twiggy/shared && npm run test -w @twiggy/policy",
+    "build": "npm run build -w @twiggy/shared && npm run build -w @twiggy/policy && npm run build -w @twiggy/api",
+    "typecheck": "npm run typecheck -w @twiggy/shared && npm run typecheck -w @twiggy/policy && npm run typecheck -w @twiggy/api",
+    "test": "npm run test -w @twiggy/shared && npm run test -w @twiggy/policy && npm run test -w @twiggy/api",
+    "db:migrate": "npm run db:migrate -w @twiggy/api",
+    "db:seed": "npm run db:seed -w @twiggy/api",
+    "audit:dataset": "node scripts/audit-dataset.mjs",
     "clean": "npm run clean --workspaces --if-present"
   }
 }
