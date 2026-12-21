@@ -75,3 +75,37 @@ Running chronological log of every build step: **what succeeded**, **what went w
   2. Narrowed `req.params["id"]` via `typeof rawId === "string" ? rawId : rawId?.[0]` before passing to `catalogService.getMenu`. Re-ran `build`, `typecheck`, and `test` — all green.
 - **Note for live deploy:** Actual Neon/Render deployment and running `db:migrate` + `db:seed` against Postgres happen as soon as free-tier `DATABASE_URL` is added to `.env`.
 
+---
+
+## Day 2 — 2026-12-22
+
+### Step 2.1: Root `.env` loader & Neon Postgres setup prep
+- **What succeeded:** Created local gitignored `.env` from `.env.example` and added `apps/api/src/env.ts` so `migrate.ts`, `seed.ts`, and `index.ts` always load the repo-root `.env` regardless of npm workspace cwd.
+- **What went wrong:** `import "dotenv/config"` only reads `process.cwd()/.env`, which misses the root `.env` when npm runs workspace scripts from `apps/api`.
+- **How it was fixed:** Replaced `dotenv/config` with `env.ts`, checking `cwd/.env` and `../../../.env` / `../../.env` without overriding pre-set environment variables.
+
+### Step 2.2: Cart, 6-check confirmation flow, simulator, SSE & repositories
+- **What succeeded:**
+  - Built `apps/api/src/sim/simulator.ts` (timestamp-derived `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` + `CANCELLED`, `SIM_SPEED` scaled, zero cron jobs).
+  - Built `apps/api/src/domain/cart.ts` (single-restaurant cart with `CART_RESTAURANT_MISMATCH` + `replace_cart: true`, `add|set|remove` with clear qty delta hint, injection-sanitized notes, additive `session_avoid_allergens` persisted across turns, safe alternatives on block).
+  - Built `apps/api/src/domain/orders.ts` (`previewOrder` with live price drift detection + complete `cart_hash`, `placeOrder` checking ownership → **idempotent replay BEFORE expiry/hash** → expiry → hash → acks → TOCTOU policy re-check → atomic consume + order insert + cart clear, `trackOrder` with lazy `order_events`, transactional `cancelOrder`, `listOrders`).
+  - Wired both `PgRepository` (atomic Drizzle transaction) and `InMemoryRepository` (test harness), plus REST routes `/api/cart`, `/api/cart/items`, `/api/orders/preview`, `/api/orders`, `/api/orders/:id`, `/api/orders/:id/cancel`, and G3 SSE `/api/orders/:id/stream`.
+- **What went wrong:** Caught a dead block in `cart.ts` that pushed a `priceChanged` warning using `code: "OVER_BUDGET"` before returning `policyResult.warnings`.
+- **How it was fixed:** Removed the dead block cleanly; `preview_order` reports `priceChangedItems` explicitly instead of mislabeling price drift as `OVER_BUDGET`.
+
+### Step 2.3: Exhaustive property test & adversarial order/isolation tests
+- **What succeeded:**
+  - Added `apps/api/src/property.test.ts`: verified **120,000** `(dish × diet × allergenSet)` combinations across all 3,000 real dishes — **0 violations admitted**.
+  - Added `apps/api/src/orders.test.ts`: passed all 4 adversarial test groups covering single-restaurant mismatch, `add|set|remove`, note sanitization, cross-turn `session_avoid_allergens`, closed-restaurant blocking at `add`/`preview`/`place` (TOCTOU), price drift, forged/expired/wrong-user/cart-changed confirmations, accumulated `OVER_BUDGET` + `HIGH_VALUE` acks, **idempotent replay after cart clear & after expiry**, cross-user **404 isolation** on track/cancel/SSE, fake-clock lifecycle, and idempotent/rejected cancel rules.
+  - Full suite: **22/22 tests passing** (`shared`: 6, `policy`: 6, `api`: 5, `orders`: 4, `property`: 1).
+- **What went wrong:**
+  1. **Critical real-data bug caught!** All 4 `orders.test.ts` tests initially failed with `OUT_OF_DELIVERY_RADIUS` because `MAX_DELIVERY_RADIUS_KM=10` excluded outer in-city restaurants (even `R001`/`D0001` from Bengaluru's centroid!). Measuring all 6 cities revealed max road distances up to `15.9 km` (Chennai), `15.61 km` (Mumbai), `14.75 km` (Hyderabad), `13.37 km` (Bengaluru).
+  2. Running the delivery-radius check *before* `evaluateDish` caused a closed-restaurant test to return `OUT_OF_DELIVERY_RADIUS` instead of `RESTAURANT_CLOSED`.
+  3. Initial `orders.test.ts` fixture picked a second Bengaluru restaurant with no allergen-free veg dishes (a Desserts shop).
+  4. Initial `property.test.ts` called Vitest `expect()` ~600,000 times inside the loop (36s).
+- **How it was fixed:**
+  1. Bumped default `MAX_DELIVERY_RADIUS_KM` from `10` to `20` km across `packages/shared/src/eta.ts`, `apps/api/src/config.ts`, `.env.example`, and `.env` (and added max-radius reporting to `scripts/audit-dataset.mjs`).
+  2. Reordered `cart.ts` to run `evaluateDish` (open/closed, availability, diet, allergens) *before* checking delivery radius so errors report their true cause.
+  3. Filtered `orders.test.ts` test fixture restaurants to those serving allergen-free veg dishes.
+  4. Collected violations in an array and asserted once (`expect(failures).toEqual([])`) in `property.test.ts` (36s → 23s, cleaner failure output).
+

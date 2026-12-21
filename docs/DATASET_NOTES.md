@@ -15,6 +15,7 @@ Audit script: `scripts/audit-dataset.mjs`.
   - Hyderabad: `(17.38923, 78.48036)`
   - Pune: `(18.51159, 73.87447)`
   - Chennai: `(13.06893, 80.27467)`
+- **Max road distance from city centroid (×1.3 road factor):** Bengaluru `13.37 km`, Mumbai `15.61 km`, Delhi `11.57 km`, Hyderabad `14.75 km`, Pune `11.53 km`, Chennai `15.90 km`. *(Default `MAX_DELIVERY_RADIUS_KM` raised from `10` → `20 km` so all 120 in-city restaurants—including `R001`/`D0001`—are reachable from city centroids.)*
 - **Cuisines (8):** South Indian (18), Chinese (15), Street Food (15), Healthy (15), North Indian (15), Seafood (15), Biryani (14), Desserts (13).
 - **Open status & hours:**
   - `is_open: false` count: **9** restaurants (must reject orders).
