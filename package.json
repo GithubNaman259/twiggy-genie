@@ -1,0 +1,19 @@
+{
+  "name": "twiggy-genie",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Twiggy Commerce API, remote Streamable HTTP MCP server, and Genie web agent",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "packages/shared",
+    "packages/policy"
+  ],
+  "scripts": {
+    "build": "npm run build -w @twiggy/shared && npm run build -w @twiggy/policy",
+    "typecheck": "npm run typecheck -w @twiggy/shared && npm run typecheck -w @twiggy/policy",
+    "test": "npm run test -w @twiggy/shared && npm run test -w @twiggy/policy",
+    "clean": "npm run clean --workspaces --if-present"
+  }
+}
