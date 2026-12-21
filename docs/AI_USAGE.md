@@ -1,0 +1,8 @@
+# AI Usage Log
+
+Honest running log of AI assistance used during the 5-day build: what AI generated, what was reviewed/changed, and how it was verified.
+
+| Date | Area | How AI was used | Human review / verification |
+|---|---|---|---|
+| 2026-12-21 | Planning & Review | Analyzed the 5-day build plan in depth, surfaced architectural contradictions and edge cases (replay order, `avoid_allergens` persistence, `cart_hash` scope, allergen false positives, MCP/grader rate-limit gotchas). | Folded fixes into revised `PLAN.md` and `docs/DECISIONS.md`. |
+| 2026-12-21 | Day 1 Foundation | Scaffolded repo docs, monorepo configs, CI workflow, `@twiggy/shared`, `@twiggy/policy`, and unit tests. | Verified via `npm run build`, `npm run typecheck`, and `npm test` (12/12 passing). Caught and fixed alphabetical workspace build ordering (`policy` before `shared`). |
