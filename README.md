@@ -50,7 +50,8 @@ npm test
 - [docs/BUILD_LOG.md](docs/BUILD_LOG.md) — Step-by-step log (succeeded / went wrong / fix)
 - **Daily Handoff Snapshots** (full engineer/AI-agent context per day): [Day 1](docs/daily/DAY_1.md) · [Day 2](docs/daily/DAY_2.md)
 - [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture Decision Records (ADRs)
-- [docs/DATASET_NOTES.md](docs/DATASET_NOTES.md) — Dataset audit checklist (awaiting official dataset in `data/`)
+- [docs/API_REFERENCE.md](docs/API_REFERENCE.md) — Complete REST endpoint reference & error contract
+- [docs/DATASET_NOTES.md](docs/DATASET_NOTES.md) — Audited `twiggy_genie_v1` dataset notes (`data/`)
 - [docs/REQUIREMENTS_TRACE.md](docs/REQUIREMENTS_TRACE.md) — Requirement → code → test matrix
 - [docs/EVAL_LOG.md](docs/EVAL_LOG.md) — Failure → root cause → fix → delta log
 - [docs/AI_USAGE.md](docs/AI_USAGE.md) — Running log of AI assistance

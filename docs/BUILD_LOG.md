@@ -114,3 +114,12 @@ Running chronological log of every build step: **what succeeded**, **what went w
 - **What went wrong:** Inline `node -e` check on `.env` failed in PowerShell 5.1 due to stripped quotes.
 - **How it was fixed:** Used PowerShell `Select-String -Quiet` instead (boolean only, zero secret exposure).
 
+### Step 2.5: Complete remaining repo-side Day 1 & Day 2 items
+- **What succeeded:**
+  - Created `docs/API_REFERENCE.md` (complete OpenAPI-style reference for all REST endpoints, error shape, and `401` header contract).
+  - Created `render.yaml` (100% free-tier Render Blueprint in Singapore co-located with Neon `ap-southeast-1`, `healthCheckPath: /healthz`, `buildCommand: npm ci && npm run build`).
+  - Created `scripts/smoke-test-live.mjs` (verifies `/healthz`, all 4 diets on `/api/eval/token`, `R007` injection withheld, search, `R001` menu, cart → preview → place → replay → cross-user 404 → cancel).
+  - Verified syntax via `node --check scripts/smoke-test-live.mjs`.
+- **What went wrong:** Nothing failed in code; remaining external steps require user credentials/clicks (pasting Neon `DATABASE_URL` into local `.env` to run `db:migrate` + `db:seed`, and connecting Render free Blueprint + free keep-alive ping).
+- **How it was fixed:** Kept all external steps clearly documented and zero-cost ($0) with `render.yaml` ready for 2-click deployment.
+

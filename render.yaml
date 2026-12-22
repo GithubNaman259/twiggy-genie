@@ -1,0 +1,35 @@
+# Render Blueprint — 100% Free Tier ($0, no credit card)
+# Co-locate in Singapore with Neon Postgres (ap-southeast-1) and Vercel (sin1).
+# Pair with a free cron-job.org / UptimeRobot ping on /healthz every 5-10 min during grading.
+
+services:
+  - type: web
+    name: twiggy-genie-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: node apps/api/dist/index.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SIM_SPEED
+        value: "10"
+      - key: MAX_DELIVERY_RADIUS_KM
+        value: "20"
+      - key: EVAL_TOKEN_TTL_DAYS
+        value: "7"
+      - key: EVAL_TOKEN_RATE_LIMIT_PER_MIN
+        value: "120"
+      - key: CONFIRMATION_TTL_SECONDS
+        value: "300"
+      - key: HIGH_VALUE_THRESHOLD_PAISE
+        value: "200000"
+      - key: DATABASE_URL
+        sync: false # Paste Neon Singapore connection string in Render dashboard
+      - key: ALLOWED_ORIGINS
+        sync: false # Set to Vercel web URL (e.g. https://twiggy-genie.vercel.app)
