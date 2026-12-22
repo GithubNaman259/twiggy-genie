@@ -123,3 +123,17 @@ Running chronological log of every build step: **what succeeded**, **what went w
 - **What went wrong:** Nothing failed in code; remaining external steps require user credentials/clicks (pasting Neon `DATABASE_URL` into local `.env` to run `db:migrate` + `db:seed`, and connecting Render free Blueprint + free keep-alive ping).
 - **How it was fixed:** Kept all external steps clearly documented and zero-cost ($0) with `render.yaml` ready for 2-click deployment.
 
+### Step 2.6: Live Neon Postgres 18 migration, bulk seed & end-to-end smoke test
+- **What succeeded:**
+  - Applied `0001_init.sql` cleanly against live **Neon Postgres 18** (`ap-southeast-1`, Free tier).
+  - Optimized `apps/api/src/seed/seed.ts` to use bulk multi-row `INSERT … ON CONFLICT DO UPDATE` (120 restaurants, 120 audit rows, 3,000 dishes in 250-row batches) — seeded in seconds with `{"restaurants":120,"dishes":3000,"flaggedDescriptionsNeutralized":8}`.
+  - Ran `scripts/smoke-test-live.mjs` against `apps/api` connected to live Neon Postgres — **100% PASSED**: `/healthz`, all 4 diets on `/api/eval/token`, `R007` injection withheld, search (`20` Bengaluru matches), `R001` menu, cart → preview → place (`201`) → post-clear idempotent replay (`200`) → cross-user `404` isolation → cancel (`200`). Zero leaked secrets in structured logs.
+- **What went wrong:**
+  1. Initial `db:migrate` inside the offline sandbox failed with `ENOTFOUND`.
+  2. First smoke-test startup waited 3s while `apps/api` + Neon pool needed ~5s, causing `ECONNREFUSED`.
+  3. Row-by-row seeding for 3,000 dishes over Singapore RTT would have taken several minutes.
+- **How it was fixed:**
+  1. Ran `db:migrate`, `db:seed`, and smoke test with network access enabled.
+  2. Used a 5s startup wait and redirected stdout/stderr to verify clean boot and request logs.
+  3. Refactored `seed.ts` to bulk multi-row upserts (`sql\`excluded.*\``).
+

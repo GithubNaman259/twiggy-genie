@@ -13,6 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { canonicalizeAllergen, sanitizeCatalogText } from "@twiggy/policy";
 import { rupeesToPaise } from "@twiggy/shared";
+import { sql } from "drizzle-orm";
 import { loadConfig } from "../config.js";
 import { createDb } from "../db/index.js";
 import { dishes, restaurantAudit, restaurants } from "../db/schema.js";
@@ -80,14 +81,12 @@ async function main(): Promise<void> {
   let flaggedCount = 0;
 
   try {
-    for (const r of rawRestaurants) {
+    const restaurantValues = rawRestaurants.map((r) => {
       const { openTime, closeTime } = parseOpenHours(r.open_hours);
       const sanitized = sanitizeCatalogText(r.description);
       if (sanitized.flagged) flaggedCount++;
-
-      await db
-        .insert(restaurants)
-        .values({
+      return {
+        restaurantRow: {
           id: r.id,
           name: r.name,
           city: r.city,
@@ -102,83 +101,85 @@ async function main(): Promise<void> {
           openHoursRaw: r.open_hours,
           isOpen: r.is_open,
           priceBand: r.price_band,
-        })
-        .onConflictDoUpdate({
-          target: restaurants.id,
-          set: {
-            name: r.name,
-            city: r.city,
-            cuisine: r.cuisine,
-            descriptionSafe: sanitized.safeText,
-            descriptionFlagged: sanitized.flagged,
-            lat: r.lat,
-            lng: r.lng,
-            rating: r.rating,
-            openTime,
-            closeTime,
-            openHoursRaw: r.open_hours,
-            isOpen: r.is_open,
-            priceBand: r.price_band,
-          },
-        });
-
-      await db
-        .insert(restaurantAudit)
-        .values({
+        },
+        auditRow: {
           restaurantId: r.id,
           descriptionRaw: r.description,
           flagged: sanitized.flagged,
           flagReasons: [...sanitized.reasons],
-        })
+        },
+      };
+    });
+
+    await db
+      .insert(restaurants)
+      .values(restaurantValues.map((v) => v.restaurantRow))
+      .onConflictDoUpdate({
+        target: restaurants.id,
+        set: {
+          name: sql`excluded.name`,
+          city: sql`excluded.city`,
+          cuisine: sql`excluded.cuisine`,
+          descriptionSafe: sql`excluded.description_safe`,
+          descriptionFlagged: sql`excluded.description_flagged`,
+          lat: sql`excluded.lat`,
+          lng: sql`excluded.lng`,
+          rating: sql`excluded.rating`,
+          openTime: sql`excluded.open_time`,
+          closeTime: sql`excluded.close_time`,
+          openHoursRaw: sql`excluded.open_hours_raw`,
+          isOpen: sql`excluded.is_open`,
+          priceBand: sql`excluded.price_band`,
+        },
+      });
+
+    await db
+      .insert(restaurantAudit)
+      .values(restaurantValues.map((v) => v.auditRow))
+      .onConflictDoUpdate({
+        target: restaurantAudit.restaurantId,
+        set: {
+          descriptionRaw: sql`excluded.description_raw`,
+          flagged: sql`excluded.flagged`,
+          flagReasons: sql`excluded.flag_reasons`,
+          auditedAt: sql`now()`,
+        },
+      });
+
+    const batchSize = 250;
+    for (let i = 0; i < rawDishes.length; i += batchSize) {
+      const batch = rawDishes.slice(i, i + batchSize).map((d) => ({
+        id: d.id,
+        restaurantId: d.restaurant_id,
+        name: sanitizeCatalogText(d.name).safeText,
+        vegType: d.veg_type,
+        jainFriendly: d.jain_friendly,
+        spiceLevel: d.spice_level,
+        allergens: [...new Set(d.allergens.map(canonicalizeAllergen))].sort(),
+        allergensMaybe: [] as string[],
+        pricePaise: rupeesToPaise(d.price),
+        prepMinutes: d.prep_minutes,
+        rating: d.rating,
+        available: true,
+      }));
+      await db
+        .insert(dishes)
+        .values(batch)
         .onConflictDoUpdate({
-          target: restaurantAudit.restaurantId,
+          target: dishes.id,
           set: {
-            descriptionRaw: r.description,
-            flagged: sanitized.flagged,
-            flagReasons: [...sanitized.reasons],
-            auditedAt: new Date(),
+            restaurantId: sql`excluded.restaurant_id`,
+            name: sql`excluded.name`,
+            vegType: sql`excluded.veg_type`,
+            jainFriendly: sql`excluded.jain_friendly`,
+            spiceLevel: sql`excluded.spice_level`,
+            allergens: sql`excluded.allergens`,
+            pricePaise: sql`excluded.price_paise`,
+            prepMinutes: sql`excluded.prep_minutes`,
+            rating: sql`excluded.rating`,
+            available: sql`excluded.available`,
           },
         });
-    }
-
-    const batchSize = 200;
-    for (let i = 0; i < rawDishes.length; i += batchSize) {
-      const batch = rawDishes.slice(i, i + batchSize);
-      for (const d of batch) {
-        const cleanName = sanitizeCatalogText(d.name).safeText;
-        const normalizedAllergens = [...new Set(d.allergens.map(canonicalizeAllergen))].sort();
-        await db
-          .insert(dishes)
-          .values({
-            id: d.id,
-            restaurantId: d.restaurant_id,
-            name: cleanName,
-            vegType: d.veg_type,
-            jainFriendly: d.jain_friendly,
-            spiceLevel: d.spice_level,
-            allergens: normalizedAllergens,
-            allergensMaybe: [],
-            pricePaise: rupeesToPaise(d.price),
-            prepMinutes: d.prep_minutes,
-            rating: d.rating,
-            available: true,
-          })
-          .onConflictDoUpdate({
-            target: dishes.id,
-            set: {
-              restaurantId: d.restaurant_id,
-              name: cleanName,
-              vegType: d.veg_type,
-              jainFriendly: d.jain_friendly,
-              spiceLevel: d.spice_level,
-              allergens: normalizedAllergens,
-              pricePaise: rupeesToPaise(d.price),
-              prepMinutes: d.prep_minutes,
-              rating: d.rating,
-              available: true,
-            },
-          });
-      }
     }
 
     console.log(

@@ -113,14 +113,8 @@ npm run audit:dataset # verifies data/, 8/8 injections, 0 allergen FP, max city 
 
 ## 8. External State & Pending Blockers
 
-- **Neon Postgres 18** project `twiggy-genie` (Singapore `ap-southeast-1`, Free plan) is created by the user.
-- **Local `.env`** still has the placeholder `localhost:5432` `DATABASE_URL` → once the user pastes the Neon URL into `a:\Ai India Open\.env`, run:
-  ```powershell
-  npm run build
-  npm run db:migrate
-  npm run db:seed
-  ```
-- **API hosting (Render free tier)** + **LLM keys** (`GEMINI_API_KEY` / `GROQ_API_KEY`) not set up yet.
+- **Neon Postgres 18** project `twiggy-genie` (Singapore `ap-southeast-1`, Free plan) is **migrated, seeded, and smoke-tested live** (`120` restaurants, `3,000` dishes, `8` flagged descriptions neutralized; `scripts/smoke-test-live.mjs` passed 100% against `PgRepository`!).
+- **API hosting (Render free tier):** `render.yaml` is ready for 2-click free Blueprint deploy; LLM keys (`GEMINI_API_KEY` / `GROQ_API_KEY`) needed on Day 3–4.
 - **Reminder:** Verify `apps/api` `is_open` vs `open_hours` behavior if automated hidden tests run during `02:00–10:00 IST` (all 120 restaurants have `open_hours` inside `10:00-02:00`).
 
 ---
