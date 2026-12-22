@@ -109,3 +109,8 @@ Running chronological log of every build step: **what succeeded**, **what went w
   3. Filtered `orders.test.ts` test fixture restaurants to those serving allergen-free veg dishes.
   4. Collected violations in an array and asserted once (`expect(failures).toEqual([])`) in `property.test.ts` (36s → 23s, cleaner failure output).
 
+### Step 2.4: Daily handoff context docs (`docs/daily/DAY_1.md`, `docs/daily/DAY_2.md`)
+- **What succeeded:** Created self-contained daily handoff snapshots in `docs/daily/DAY_1.md` and `docs/daily/DAY_2.md` so any local engineer or AI agent can orient in 2 minutes (architecture, exact commands, REST surface, invariants, dataset quirks, bugs caught & fixed, test matrix, commit SHAs, external blockers, and next steps for Day 3). Linked them from `README.md`. Checked `.env` safely (without printing secrets) — confirmed `DATABASE_URL` still points to the `localhost:5432` placeholder, not Neon yet.
+- **What went wrong:** Inline `node -e` check on `.env` failed in PowerShell 5.1 due to stripped quotes.
+- **How it was fixed:** Used PowerShell `Select-String -Quiet` instead (boolean only, zero secret exposure).
+

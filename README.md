@@ -48,6 +48,7 @@ npm test
 - [PLAN.md](PLAN.md) — Revised 5-day plan
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System & ER diagrams, invariants, trade-offs
 - [docs/BUILD_LOG.md](docs/BUILD_LOG.md) — Step-by-step log (succeeded / went wrong / fix)
+- **Daily Handoff Snapshots** (full engineer/AI-agent context per day): [Day 1](docs/daily/DAY_1.md) · [Day 2](docs/daily/DAY_2.md)
 - [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture Decision Records (ADRs)
 - [docs/DATASET_NOTES.md](docs/DATASET_NOTES.md) — Dataset audit checklist (awaiting official dataset in `data/`)
 - [docs/REQUIREMENTS_TRACE.md](docs/REQUIREMENTS_TRACE.md) — Requirement → code → test matrix
