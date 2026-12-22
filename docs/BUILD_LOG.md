@@ -137,3 +137,8 @@ Running chronological log of every build step: **what succeeded**, **what went w
   2. Used a 5s startup wait and redirected stdout/stderr to verify clean boot and request logs.
   3. Refactored `seed.ts` to bulk multi-row upserts (`sql\`excluded.*\``).
 
+### Step 2.7: Fix Render free-tier production build (`devDependencies` + Node 22)
+- **What succeeded:** Connected GitHub repo `twiggy-genie` to Render Blueprint (`twiggy-genie-api`, Singapore free tier).
+- **What went wrong:** First Render deploy failed on commit `96f85e3` — most likely because `NODE_ENV=production` causes `npm ci` to skip `devDependencies` (including `typescript`), so `tsc` is missing during `npm run build` (and Node version wasn't pinned explicitly).
+- **How it was fixed:** Updated `render.yaml` to run `npm ci --include=dev && npm run build` and pinned `NODE_VERSION: "22"`. Committed and awaiting user push + re-deploy (will inspect deploy log if anything else appears).
+
