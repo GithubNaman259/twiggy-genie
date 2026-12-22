@@ -29,16 +29,26 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for full system and ER diagrams, and [doc
 | G3 | Live order tracking over SSE | Planned (Day 4) |
 | Bonus | Hinglish & time-of-day suggestions | Planned (Day 5) |
 
+## Live Deployment ($0 Free Stack)
+
+- **Commerce API (Render Free, Singapore):** `https://twiggy-genie-api-e627.onrender.com`
+- **Health check:** `https://twiggy-genie-api-e627.onrender.com/healthz`
+- **Database (Neon Postgres 18 Free, Singapore):** `120` restaurants, `3,000` dishes, `8` neutralized prompt injections seeded.
+- **MCP Server (`/mcp`):** Coming Day 3.
+- **Genie Web UI (Vercel Hobby):** Coming Day 4.
+
 ## Try It in 60 Seconds
 
-> Live URLs will be added after Day 1/Day 4 deployments.
-
 ```bash
-# 1. Copy environment template
-cp .env.example .env
+# Get a fresh test bearer token (works with all 4 diets: veg, jain, eggetarian, nonveg)
+curl -X POST https://twiggy-genie-api-e627.onrender.com/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 
-# 2. Install dependencies & run checks (npm workspaces, Node 22+)
+# Local development
+cp .env.example .env
 npm install
+npm run build
 npm run typecheck
 npm test
 ```

@@ -142,3 +142,13 @@ Running chronological log of every build step: **what succeeded**, **what went w
 - **What went wrong:** First Render deploy failed on commit `96f85e3` — most likely because `NODE_ENV=production` causes `npm ci` to skip `devDependencies` (including `typescript`), so `tsc` is missing during `npm run build` (and Node version wasn't pinned explicitly).
 - **How it was fixed:** Updated `render.yaml` to run `npm ci --include=dev && npm run build` and pinned `NODE_VERSION: "22"`. Committed and awaiting user push + re-deploy (will inspect deploy log if anything else appears).
 
+### Step 2.8: Live Render API deployment verified (Day 1 & Day 2 100% complete)
+- **What succeeded:** Redeploy succeeded cleanly after commit `c57e361`. Live API is online at **`https://twiggy-genie-api-e627.onrender.com`** (Singapore, $0 Free tier, connected to Neon Postgres 18 Singapore). Ran `node scripts/smoke-test-live.mjs https://twiggy-genie-api-e627.onrender.com` — **100% PASSED**:
+  - `GET /healthz`
+  - `POST /api/eval/token` (all 4 diets)
+  - `R007` prompt injection withheld
+  - `GET /api/restaurants` (20 Bengaluru matches)
+  - Full order flow (`cart → preview → place → post-clear idempotent replay → cross-user 404 → cancel`)
+- **What went wrong:** Nothing on the live run; first smoke-test call inside the offline sandbox failed with `ENOTFOUND` as expected.
+- **How it was fixed:** Re-ran smoke test with network access enabled (`exit 0`). Recommended adding a free `cron-job.org` ping on `/healthz` every 10 minutes to keep the free tier warm during grading.
+
