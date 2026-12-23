@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --twiggy-orange: #f47721;
+  --genie-purple: #6941c6;
+  --genie-soft: #f3eeff;
+  --genie-dark: #3e287a;
+  --deep-ink: #252536;
+  --body-grey: #666875;
+  --muted-grey: #9294a0;
+  --canvas: #ffffff;
+  --soft-canvas: #f7f7f9;
+  --borderline: #e8e8ed;
+}
+
+html,
+body {
+  background-color: var(--canvas);
+  color: var(--deep-ink);
+  font-family: var(--font-plus-jakarta-sans), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.card-surface {
+  @apply rounded-card border border-borderline bg-canvas shadow-card;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-btn bg-twiggy-orange px-5 py-2.5 text-sm font-semibold text-white transition duration-150 hover:bg-twiggy-orange-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-twiggy-orange focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.btn-genie {
+  @apply inline-flex items-center justify-center gap-2 rounded-btn bg-genie-purple px-5 py-2.5 text-sm font-semibold text-white transition duration-150 hover:bg-genie-purple-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-genie-purple focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-btn border border-borderline bg-canvas px-4 py-2.5 text-sm font-semibold text-ink transition duration-150 hover:bg-soft-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+}
