@@ -177,3 +177,20 @@ Running chronological log of every build step: **what succeeded**, **what went w
   1. Re-ran `npm install` with network access enabled (47 packages added cleanly).
   2. Omitted `sessionIdGenerator` (stateless mode) with `{ enableJsonResponse: true }`, and cast `req as unknown as IncomingMessage` strictly at the `transport.handleRequest` boundary. Re-ran `build`, `typecheck`, and `mcp.test.ts` — all green.
 
+### Step 3.3: Full pre-Day-4 audit against plan & live `/mcp` smoke test
+- **What succeeded:**
+  - Verified **0 secrets** in repo and full git history (`.env` never committed; regex scan for DB URLs and API keys returned zero hits).
+  - Verified `restaurant_audit` is never imported outside `seed.ts`.
+  - Verified **live Render `/mcp` smoke test PASSED** (`node scripts/smoke-test-mcp.mjs https://twiggy-genie-api-e627.onrender.com`): `401` unauthenticated, exact 8 tools + `instructions`, `R007` injection withheld, live `preview → place → cancel`.
+  - Found and fixed **3 subtle bugs** before Day 4:
+    1. **Postgres `22P02` `500` crash on forged non-UUID IDs** (`order_previews.id`, `orders.id`) → added `isUuid()` guards in `PgRepository` (`getOrderPreviewByIdForUser`, `getOrderByIdForUser`, `markOrderCancelled`).
+    2. **Concurrent double-cancel `404` race** in `orders.ts` → re-reads order on `null` and returns cancelled state idempotently if already cancelled.
+    3. **Foreign-agent UX on `add_to_cart(mode="set", quantity=0)`** → maps cleanly to `"remove"` (and rejects `mode="add", quantity=0` with explicit hint). Added regression check in `mcp.test.ts`.
+  - Re-ran `build`, `typecheck`, and `api/orders/mcp` tests (**12/12 passing**).
+- **What went wrong:**
+  1. First live `/mcp` call returned `502` while Render free tier was waking from idle sleep (`cron-job.org` keep-alive still not configured; `/healthz` woke it in ~19s).
+  2. Initial edit to `cart.ts` passed `input.mode` instead of narrowed `effectiveMode` (`TS2322`).
+- **How it was fixed:**
+  1. Documented the cold-start behavior clearly (strong case for setting up the free `cron-job.org` 10-min ping before grading).
+  2. Passed `effectiveMode` into `upsertCartItem`.
+

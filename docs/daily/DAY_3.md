@@ -61,9 +61,10 @@ node scripts/smoke-test-mcp.mjs https://twiggy-genie-api-e627.onrender.com   # a
 - `node --check scripts/smoke-test-mcp.mjs`: **exit 0**
 - `apps/api/src/mcp.test.ts`: **3/3 test groups passed** (all 15 hidden-test rehearsal scenarios green over live HTTP MCP transport)
 - Pending after user pushes via GitHub Desktop & Render redeploys:
-  - Run `node scripts/smoke-test-mcp.mjs https://twiggy-genie-api-e627.onrender.com`
-  - Optional manual verification in **MCP Inspector**, **Cursor**, and **Claude Desktop (`mcp-remote`)** using the configs in `README.md` (and capture screenshots if desired)
-  - Optional free `cron-job.org` 10-min ping on `/healthz`
+  - Live Render `/mcp` smoke test **PASSED** (`401` unauth, exact 8 tools + instructions, `R007` injection withheld, live `preview → place → cancel`)! *(Re-push the audit-fix commit to deploy the `isUuid`, double-cancel, and `qty=0` fixes to Render.)*
+  - Optional manual verification in **MCP Inspector**, **Cursor**, and **Claude Desktop (`mcp-remote`)** using the configs in `README.md` (and capture screenshots if desired).
+  - **Strongly recommended:** Configure free `cron-job.org` 10-min ping on `/healthz` (Render took ~19s to wake from sleep during our audit probe).
+  - *Known design note carried into Day 4:* Clearing the last cart item deletes the `carts` row (clearing cart-scoped `session_avoid_allergens`); Genie Day 4 will persist `conversations.avoid_allergens` independently so stated allergens survive cart clears.
 
 ---
 

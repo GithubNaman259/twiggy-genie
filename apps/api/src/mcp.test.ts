@@ -450,7 +450,7 @@ describe("MCP server contract & 15-task hidden-test rehearsal", () => {
       );
       expect(cancelled.status).toBe("CANCELLED");
 
-      // 15. Expired confirmation & TOCTOU close after preview rejected
+      // 15. Expired confirmation & TOCTOU close after preview rejected; mode='set' qty=0 removes item
       await vegClient.callTool({
         name: "add_to_cart",
         arguments: { dish_id: safeVegDish.id, quantity: 1, mode: "set" },
@@ -466,6 +466,14 @@ describe("MCP server contract & 15-task hidden-test rehearsal", () => {
         }),
       );
       expect(expErr.code).toBe("CONFIRMATION_EXPIRED");
+
+      const clearedViaZero = asStructured<{ empty: boolean }>(
+        await vegClient.callTool({
+          name: "add_to_cart",
+          arguments: { dish_id: safeVegDish.id, quantity: 0, mode: "set" },
+        }),
+      );
+      expect(clearedViaZero.empty).toBe(true);
     } finally {
       await Promise.all([vegClient.close(), otherClient.close(), fishClient.close(), closedClient.close()]);
     }

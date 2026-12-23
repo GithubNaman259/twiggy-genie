@@ -602,6 +602,11 @@ export class OrderService {
     }
     const cancelled = await this.repo.markOrderCancelled(order.id, userId, now);
     if (!cancelled) {
+      // Handle concurrent double-cancel idempotently instead of throwing 404.
+      const raced = await this.repo.getOrderByIdForUser(order.id, userId);
+      if (raced?.cancelledAt !== null && raced?.cancelledAt !== undefined) {
+        return this.trackOrder(userId, orderId);
+      }
       throw notFoundError(`Order ${orderId}`);
     }
     const afterState = deriveOrderState(

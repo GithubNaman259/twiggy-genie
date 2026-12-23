@@ -37,7 +37,7 @@ import type {
 
 export const modifyCartSchema = z.object({
   dish_id: z.string().trim().min(1),
-  quantity: z.number().int().min(1).max(50).optional(),
+  quantity: z.number().int().min(0).max(50).optional(),
   mode: z.enum(["add", "set", "remove"]).default("add"),
   notes: z.string().max(200).optional(),
   avoid_allergens: z.array(z.string()).default([]),
@@ -252,7 +252,12 @@ export class CartService {
       ...input.avoid_allergens,
     ]);
 
-    if (input.mode === "remove") {
+    const effectiveMode =
+      input.mode === "remove" || (input.mode === "set" && input.quantity === 0)
+        ? "remove"
+        : input.mode;
+
+    if (effectiveMode === "remove") {
       if (!existingCart) {
         return this.viewCart(userId, profile);
       }
@@ -262,6 +267,13 @@ export class CartService {
       await this.repo.removeCartItem(userId, input.dish_id);
       const view = await this.viewCart(userId, profile);
       return { ...view, message: `Removed dish ${input.dish_id} from cart.` };
+    }
+
+    if (input.quantity === 0) {
+      throw new DomainError("INVALID_INPUT", "quantity must be at least 1 for mode='add'.", {
+        httpStatus: 400,
+        hint: "Use mode='remove' or mode='set' with quantity=0 to delete an item.",
+      });
     }
 
     const quantity = input.quantity ?? 1;
@@ -377,7 +389,7 @@ export class CartService {
       quantity,
       unitPricePaise: dish.pricePaise,
       notes: sanitizedNote.safeText,
-      mode: input.mode,
+      mode: effectiveMode,
       replaceCart: input.replace_cart,
       sessionAvoidAllergens: mergedSessionAvoid,
     });

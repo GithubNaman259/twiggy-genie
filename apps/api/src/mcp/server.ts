@@ -380,7 +380,13 @@ export function createTwiggyMcpServer(
         "Modify the user's single-restaurant cart. Supports mode='add' (default, increments qty), mode='set' (sets exact qty, e.g. 'make it two'), and mode='remove' (deletes dish). Enforces diet, allergens (profile ∪ session ∪ avoid_allergens), closed-restaurant check, and note sanitization in code. Returns safeAlternatives on policy blocks.",
       inputSchema: {
         dish_id: z.string().min(1).describe("Exact dataset dish ID (e.g. D0001)."),
-        quantity: z.number().int().min(1).max(50).optional().describe("Quantity for add/set modes (default 1)."),
+        quantity: z
+          .number()
+          .int()
+          .min(0)
+          .max(50)
+          .optional()
+          .describe("Quantity for add (>=1) or set (0 removes the item); default 1."),
         mode: z
           .enum(["add", "set", "remove"])
           .optional()

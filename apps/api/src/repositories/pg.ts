@@ -46,6 +46,12 @@ import type {
   UserRecord,
 } from "../domain/types.js";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isUuid(value: string): boolean {
+  return UUID_RE.test(value);
+}
+
 function mapProfile(row: typeof profiles.$inferSelect): ProfileRecord {
   return {
     userId: row.userId,
@@ -496,6 +502,8 @@ export class PgRepository implements ApiRepository {
     previewId: string,
     userId: string,
   ): Promise<OrderPreviewRecord | null> {
+    // Guard against Postgres 22P02 invalid-uuid syntax errors on forged IDs.
+    if (!isUuid(previewId) || !isUuid(userId)) return null;
     const [row] = await this.db
       .select()
       .from(orderPreviews)
@@ -591,6 +599,8 @@ export class PgRepository implements ApiRepository {
   }
 
   public async getOrderByIdForUser(orderId: string, userId: string): Promise<OrderRecord | null> {
+    // Guard against Postgres 22P02 invalid-uuid syntax errors on unknown/malformed IDs.
+    if (!isUuid(orderId) || !isUuid(userId)) return null;
     const [row] = await this.db
       .select()
       .from(orders)
@@ -638,6 +648,7 @@ export class PgRepository implements ApiRepository {
     userId: string,
     cancelledAt: Date,
   ): Promise<OrderRecord | null> {
+    if (!isUuid(orderId) || !isUuid(userId)) return null;
     const [row] = await this.db
       .update(orders)
       .set({ status: "CANCELLED", cancelledAt })

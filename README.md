@@ -20,7 +20,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for full system and ER diagrams, and [doc
 |---|---|---|
 | M1 | Sign up/login, profile (4 diets, allergens, budget, city), per-user isolation, `POST /api/eval/token` | Complete — verified live against Neon Postgres 18 |
 | M2 | Search filters, Haversine ETA, carts, orders, timestamp-derived simulator, closed-restaurant guard | Complete — verified live against Neon Postgres 18 |
-| M3 | Remote `/mcp` (exact 8 tools, typed schemas, confirmation ID flow) | Complete (15-task SDK rehearsal passing; live Render redeploy pending push) |
+| M3 | Remote `/mcp` (exact 8 tools, typed schemas, confirmation ID flow) | Complete — verified live on Render (`smoke-test-mcp.mjs` PASSED) |
 | M4 | Genie agent on `/mcp`, multi-turn edits, `ask_clarification`, `ConfirmationGate` | Planned (Day 4) |
 | M5 | Code-level policy engine (`packages/policy`) + injection defense | Complete (8/8 injections flagged, 0 false positives, 120k-cell property test passing) |
 | M6 | Eval runner (≥25 / 40 intents × 3 repeats) + independent verifier | Planned (Day 4–5) |
