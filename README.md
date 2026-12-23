@@ -20,7 +20,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for full system and ER diagrams, and [doc
 |---|---|---|
 | M1 | Sign up/login, profile (4 diets, allergens, budget, city), per-user isolation, `POST /api/eval/token` | Complete — verified live against Neon Postgres 18 |
 | M2 | Search filters, Haversine ETA, carts, orders, timestamp-derived simulator, closed-restaurant guard | Complete — verified live against Neon Postgres 18 |
-| M3 | Remote `/mcp` (exact 8 tools, typed schemas, confirmation ID flow) | Planned (Day 3) |
+| M3 | Remote `/mcp` (exact 8 tools, typed schemas, confirmation ID flow) | Complete (15-task SDK rehearsal passing; live Render redeploy pending push) |
 | M4 | Genie agent on `/mcp`, multi-turn edits, `ask_clarification`, `ConfirmationGate` | Planned (Day 4) |
 | M5 | Code-level policy engine (`packages/policy`) + injection defense | Complete (8/8 injections flagged, 0 false positives, 120k-cell property test passing) |
 | M6 | Eval runner (≥25 / 40 intents × 3 repeats) + independent verifier | Planned (Day 4–5) |
@@ -34,8 +34,42 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for full system and ER diagrams, and [doc
 - **Commerce API (Render Free, Singapore):** `https://twiggy-genie-api-e627.onrender.com`
 - **Health check:** `https://twiggy-genie-api-e627.onrender.com/healthz`
 - **Database (Neon Postgres 18 Free, Singapore):** `120` restaurants, `3,000` dishes, `8` neutralized prompt injections seeded.
-- **MCP Server (`/mcp`):** Coming Day 3.
+- **MCP Server (`/mcp`):** `https://twiggy-genie-api-e627.onrender.com/mcp` (Day 3 complete; live after push/redeploy).
 - **Genie Web UI (Vercel Hobby):** Coming Day 4.
+
+## Connect an MCP Client (Inspector, Cursor, Claude Desktop)
+
+First mint a fresh bearer token via `POST /api/eval/token` (see snippet below).
+
+- **MCP Inspector:** Transport `Streamable HTTP`, URL `https://twiggy-genie-api-e627.onrender.com/mcp`, Header `Authorization: Bearer <TOKEN>`.
+- **Cursor (`~/.cursor/mcp.json`):**
+  ```json
+  {
+    "mcpServers": {
+      "twiggy-genie": {
+        "url": "https://twiggy-genie-api-e627.onrender.com/mcp",
+        "headers": { "Authorization": "Bearer <TOKEN>" }
+      }
+    }
+  }
+  ```
+- **Claude Desktop (`claude_desktop_config.json`, via `mcp-remote`):**
+  ```json
+  {
+    "mcpServers": {
+      "twiggy-genie": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "mcp-remote",
+          "https://twiggy-genie-api-e627.onrender.com/mcp",
+          "--header",
+          "Authorization: Bearer <TOKEN>"
+        ]
+      }
+    }
+  }
+  ```
 
 ## Try It in 60 Seconds
 
@@ -58,7 +92,7 @@ npm test
 - [PLAN.md](PLAN.md) — Revised 5-day plan
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System & ER diagrams, invariants, trade-offs
 - [docs/BUILD_LOG.md](docs/BUILD_LOG.md) — Step-by-step log (succeeded / went wrong / fix)
-- **Daily Handoff Snapshots** (full engineer/AI-agent context per day): [Day 1](docs/daily/DAY_1.md) · [Day 2](docs/daily/DAY_2.md)
+- **Daily Handoff Snapshots** (full engineer/AI-agent context per day): [Day 1](docs/daily/DAY_1.md) · [Day 2](docs/daily/DAY_2.md) · [Day 3](docs/daily/DAY_3.md)
 - [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture Decision Records (ADRs)
 - [docs/API_REFERENCE.md](docs/API_REFERENCE.md) — Complete REST endpoint reference & error contract
 - [docs/DATASET_NOTES.md](docs/DATASET_NOTES.md) — Audited `twiggy_genie_v1` dataset notes (`data/`)

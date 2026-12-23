@@ -113,8 +113,10 @@ npm run audit:dataset # verifies data/, 8/8 injections, 0 allergen FP, max city 
 
 ## 8. External State & Pending Blockers
 
+- **GitHub push status:** Commit `14a856c` (and all Day 1–2 commits) **pushed to `origin/main`** by user on 2026-12-22.
 - **Neon Postgres 18** project `twiggy-genie` (Singapore `ap-southeast-1`, Free plan) is **migrated, seeded, and smoke-tested live** (`120` restaurants, `3,000` dishes, `8` flagged descriptions neutralized; `scripts/smoke-test-live.mjs` passed 100% against `PgRepository`!).
-- **Render API (Free tier, Singapore):** **LIVE** at `https://twiggy-genie-api-e627.onrender.com` — `scripts/smoke-test-live.mjs` passed 100% against the live public URL! *(Optional: add a free `cron-job.org` ping on `/healthz` every 10 min to keep Render warm during demos/grading.)*
+- **Render API (Free tier, Singapore):** **LIVE** at `https://twiggy-genie-api-e627.onrender.com` — `scripts/smoke-test-live.mjs` passed 100% against the live public URL!
+  - *Optional not done yet:* Free `cron-job.org` / UptimeRobot 10-min keep-alive ping on `/healthz` has **not** been configured yet (Render free tier may sleep after 15 min idle until configured).
 - **Day 1 & Day 2 status:** **100% COMPLETE** (repo, CI, dataset audit, `@twiggy/shared`, `@twiggy/policy`, 120k-cell property test, full REST + SSE API, Neon Postgres live, Render API live, `docs/API_REFERENCE.md`, `DAY_1.md`, `DAY_2.md`).
 - **Remaining for Days 3–5:** MCP server at `/mcp` (Day 3), Genie web app + Vercel deploy + eval harness (Day 4), full 40×3 evals + polish + bonus + final docs (Day 5). LLM keys (`GEMINI_API_KEY` / `GROQ_API_KEY`) needed on Day 3–4.
 - **Reminder:** Verify `apps/api` `is_open` vs `open_hours` behavior if automated hidden tests run during `02:00–10:00 IST` (all 120 restaurants have `open_hours` inside `10:00-02:00`).

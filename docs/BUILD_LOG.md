@@ -152,3 +152,28 @@ Running chronological log of every build step: **what succeeded**, **what went w
 - **What went wrong:** Nothing on the live run; first smoke-test call inside the offline sandbox failed with `ENOTFOUND` as expected.
 - **How it was fixed:** Re-ran smoke test with network access enabled (`exit 0`). Recommended adding a free `cron-job.org` ping on `/healthz` every 10 minutes to keep the free tier warm during grading.
 
+---
+
+## Day 3 — 2026-12-23
+
+### Step 3.1: Day 2 status sync
+- **What succeeded:** Confirmed user pushed `14a856c` to `origin/main` on 2026-12-22. Updated `docs/daily/DAY_2.md` to reflect pushed status and note that the optional free `cron-job.org` keep-alive ping on `/healthz` is still pending.
+- **What went wrong:** Nothing.
+- **How it was fixed:** N/A.
+
+### Step 3.2: Remote stateless Streamable HTTP `/mcp` server (exact 8 tools)
+- **What succeeded:**
+  - Installed `@modelcontextprotocol/sdk@^1.12.0` (`1.32.3`) into `@twiggy/api`.
+  - Built `apps/api/src/mcp/instructions.ts` (foreign-agent ordering guide with paise/₹ clarity, `add_to_cart` modes, `avoid_allergens`, injection hygiene, `OVER_BUDGET`/`HIGH_VALUE` double confirmation; never mentions local `ask_clarification`).
+  - Built `apps/api/src/mcp/server.ts` registering **exact 8 required tools** with typed zod `inputSchema` & `outputSchema`, `structuredContent` + formatted `₹` text fallbacks, annotations (`destructiveHint` on `place_order`/`cancel_order`), and `isError: true` payloads **without** `structuredContent`.
+  - Built `apps/api/src/mcp/httpHandler.ts` (stateless `StreamableHTTPServerTransport`, fresh server per POST bound to `req.auth`, cleanup on close, `405` on `GET`/`DELETE`).
+  - Mounted `/mcp` in `apps/api/src/http/server.ts` behind shared `apiLimiter` + `requireAuth` and exposed `mcp-session-id` in CORS.
+  - Added `apps/api/src/mcp.test.ts` (real SDK `Client` + `StreamableHTTPClientTransport` contract tests + **15-scenario hidden-test rehearsal** over real `data/*.json`) — **3/3 test groups passed** (`2.29s`).
+  - Added `scripts/smoke-test-mcp.mjs`, MCP client configs in `README.md` (Inspector, Cursor, Claude Desktop via `mcp-remote`), and `docs/daily/DAY_3.md`.
+- **What went wrong:**
+  1. First sandboxed `npm install` failed fast with `ENOTFOUND`.
+  2. Strict TS (`exactOptionalPropertyTypes: true`) rejected `sessionIdGenerator: undefined` and `AuthedRequest.auth` colliding with SDK OAuth `AuthInfo`.
+- **How it was fixed:**
+  1. Re-ran `npm install` with network access enabled (47 packages added cleanly).
+  2. Omitted `sessionIdGenerator` (stateless mode) with `{ enableJsonResponse: true }`, and cast `req as unknown as IncomingMessage` strictly at the `transport.handleRequest` boundary. Re-ran `build`, `typecheck`, and `mcp.test.ts` — all green.
+
