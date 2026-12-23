@@ -13,6 +13,7 @@ import type { AuthService } from "../domain/auth.js";
 import type { CartService } from "../domain/cart.js";
 import type { CatalogService } from "../domain/catalog.js";
 import type { OrderService } from "../domain/orders.js";
+import { computeUserPreferences } from "../domain/preferences.js";
 import { createMcpPostHandler, mcpMethodNotAllowedHandler } from "../mcp/httpHandler.js";
 import {
   createAuthMiddleware,
@@ -278,6 +279,17 @@ export function createApp(deps: AppDeps): Express {
     asyncHandler(async (req, res) => {
       const orders = await orderService.listOrders(req.auth!.userId);
       res.json({ orders });
+    }),
+  );
+
+  // G2: Preference memory ("your usual?") — strictly user-scoped suggestions, never auto-orders.
+  app.get(
+    "/api/preferences",
+    apiLimiter,
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const orders = await orderService.listRawOrdersForUser(req.auth!.userId);
+      res.json(computeUserPreferences(orders));
     }),
   );
 

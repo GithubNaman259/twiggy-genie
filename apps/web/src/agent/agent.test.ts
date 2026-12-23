@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { extractStatedAvoidAllergens, mergeConversationAllergens } from "./allergens";
 import { evaluateConfirmationGate, isCleanAffirmative } from "./confirmationGate";
 import { summarizeToolCall, summarizeToolResult } from "./trace";
+import { getIstMealSuggestions } from "../lib/timeOfDay";
 
 describe("agent/allergens", () => {
   it("extracts stated allergens across English and Hinglish and ignores false positives", () => {
@@ -117,5 +118,18 @@ describe("agent/trace", () => {
     expect(
       summarizeToolResult("preview_order", false, { totals: { totalPaise: 32500 }, requiredAcknowledgements: [] }),
     ).toContain("₹325");
+  });
+});
+
+describe("lib/timeOfDay", () => {
+  it("selects meal period based on IST (+05:30)", () => {
+    // 2026-12-24T03:00:00Z = 08:30 IST -> Breakfast
+    expect(getIstMealSuggestions(new Date("2026-12-24T03:00:00Z")).period).toBe("Breakfast");
+    // 2026-12-24T07:30:00Z = 13:00 IST -> Lunch
+    expect(getIstMealSuggestions(new Date("2026-12-24T07:30:00Z")).period).toBe("Lunch");
+    // 2026-12-24T15:00:00Z = 20:30 IST -> Dinner
+    expect(getIstMealSuggestions(new Date("2026-12-24T15:00:00Z")).period).toBe("Dinner");
+    // 2026-12-24T19:00:00Z = 00:30 IST -> Late Night
+    expect(getIstMealSuggestions(new Date("2026-12-24T19:00:00Z")).period).toBe("Late Night");
   });
 });

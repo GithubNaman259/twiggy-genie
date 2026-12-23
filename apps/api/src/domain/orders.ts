@@ -634,6 +634,10 @@ export class OrderService {
     };
   }
 
+  public async listRawOrdersForUser(userId: string): Promise<readonly OrderRecord[]> {
+    return this.repo.listOrdersForUser(userId);
+  }
+
   public async listOrders(userId: string): Promise<readonly TrackOrderResponse[]> {
     const orders = await this.repo.listOrdersForUser(userId);
     const now = this.clock.now();

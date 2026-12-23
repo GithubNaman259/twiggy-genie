@@ -478,5 +478,22 @@ describe("Day 2 cart, confirmation, simulator & isolation", () => {
       .set("Authorization", `Bearer ${userA}`);
     expect(cancel2.status).toBe(200);
     expect(cancel2.body.status).toBe("CANCELLED");
+
+    // G2 preferences excludes cancelled order (o2) and returns top non-cancelled dish (o1)
+    const prefsA = await request(h.app)
+      .get("/api/preferences")
+      .set("Authorization", `Bearer ${userA}`);
+    expect(prefsA.status).toBe(200);
+    expect(prefsA.body.orderCount).toBe(1);
+    expect(prefsA.body.topDishes[0].dishId).toBe(h.safeVegDish.id);
+    expect(prefsA.body.usualPrompt).toContain(h.safeVegDish.name);
+
+    // Per-user isolation: userB sees empty preferences
+    const prefsB = await request(h.app)
+      .get("/api/preferences")
+      .set("Authorization", `Bearer ${userB}`);
+    expect(prefsB.status).toBe(200);
+    expect(prefsB.body.orderCount).toBe(0);
+    expect(prefsB.body.usualPrompt).toBeNull();
   });
 });

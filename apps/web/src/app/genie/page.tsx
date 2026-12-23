@@ -16,6 +16,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { OrderTrackerCard } from "@/components/OrderTrackerCard";
 import { useSession } from "@/components/SessionProvider";
 import { formatInr } from "@/lib/format";
+import { getIstMealSuggestions } from "@/lib/timeOfDay";
 
 interface TraceEntry {
   name: string;
@@ -68,13 +69,6 @@ interface CartData {
   sessionAvoidAllergens: string[];
 }
 
-const STARTER_CHIPS = [
-  "Something spicy under ₹300, no peanuts",
-  "Light Jain lunch",
-  "Order 10 paneer biryanis for the office",
-  "Make it two",
-];
-
 function GenieWorkspace() {
   const params = useSearchParams();
   const { authenticated, loading, profile, startDemoSession, refreshCartCount } = useSession();
@@ -87,6 +81,8 @@ function GenieWorkspace() {
   const [avoidAllergens, setAvoidAllergens] = useState<string[]>([]);
   const [expandedTrace, setExpandedTrace] = useState<Record<string, boolean>>({});
   const [mobileTab, setMobileTab] = useState<"chat" | "cart">("chat");
+  const [usualPrompt, setUsualPrompt] = useState<string | null>(null);
+  const [mealInfo] = useState(() => getIstMealSuggestions());
   const bottomRef = useRef<HTMLDivElement>(null);
   const initialPromptFired = useRef(false);
 
@@ -103,6 +99,16 @@ function GenieWorkspace() {
   useEffect(() => {
     void fetchCart();
   }, [fetchCart]);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    fetch("/api/preferences", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { usualPrompt?: string | null } | null) => {
+        setUsualPrompt(d?.usualPrompt ?? null);
+      })
+      .catch(() => {});
+  }, [authenticated]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -358,12 +364,23 @@ function GenieWorkspace() {
           <div className="flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
             {messages.length === 0 && (
               <div className="py-10 text-center">
-                <p className="text-base font-bold text-ink">What are you craving today?</p>
+                <p className="text-base font-bold text-ink">
+                  Ready for {mealInfo.period}? What are you craving?
+                </p>
                 <p className="mt-1 text-sm text-body">
                   Genie checks every dish against your profile and always asks before ordering.
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
-                  {STARTER_CHIPS.map((chip) => (
+                  {usualPrompt && (
+                    <button
+                      type="button"
+                      onClick={() => void sendMessage(usualPrompt)}
+                      className="rounded-full border border-twiggy-orange/40 bg-twiggy-orange-soft px-3.5 py-2 text-xs font-semibold text-twiggy-orange transition hover:bg-twiggy-orange hover:text-white"
+                    >
+                      ★ {usualPrompt}
+                    </button>
+                  )}
+                  {mealInfo.chips.map((chip) => (
                     <button
                       key={chip}
                       type="button"
