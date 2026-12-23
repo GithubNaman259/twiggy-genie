@@ -13,6 +13,7 @@ import type { AuthService } from "../domain/auth.js";
 import type { CartService } from "../domain/cart.js";
 import type { CatalogService } from "../domain/catalog.js";
 import type { OrderService } from "../domain/orders.js";
+import { createMcpPostHandler, mcpMethodNotAllowedHandler } from "../mcp/httpHandler.js";
 import {
   createAuthMiddleware,
   createRateLimiter,
@@ -83,7 +84,7 @@ export function createApp(deps: AppDeps): Express {
         callback(null, false);
       },
       credentials: true,
-      exposedHeaders: ["x-request-id"],
+      exposedHeaders: ["x-request-id", "mcp-session-id"],
     }),
   );
 
@@ -96,6 +97,12 @@ export function createApp(deps: AppDeps): Express {
   app.get("/healthz", (_req, res) => {
     res.json({ ok: true, service: "twiggy-api", ts: new Date().toISOString() });
   });
+
+  // Remote stateless Streamable HTTP MCP endpoint (M3) — shared bearer auth middleware
+  const mcpPost = createMcpPostHandler({ catalogService, cartService, orderService });
+  app.post("/mcp", apiLimiter, requireAuth, asyncHandler(mcpPost));
+  app.get("/mcp", requireAuth, mcpMethodNotAllowedHandler);
+  app.delete("/mcp", requireAuth, mcpMethodNotAllowedHandler);
 
   // Public required contract: POST /api/eval/token
   app.post(
