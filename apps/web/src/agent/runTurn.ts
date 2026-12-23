@@ -86,7 +86,7 @@ export interface RunGenieTurnOutput {
 const CLARIFY_TOOL_DEF: LlmToolDef = {
   name: "ask_clarification",
   description:
-    "Ask the user EXACTLY ONE short clarifying question when a missing slot would materially change the order and cannot be defaulted from the profile/context (e.g. 'something nice', 'make it two' with empty cart). Ends the turn immediately.",
+    "Call this FIRST (before searching) to ask the user EXACTLY ONE short clarifying question whenever the request has NO food/cuisine/dish/spice/price preference (in English or Hinglish, e.g. 'something nice', 'kuch achha', 'anything good', or 'make it two' with an empty cart) or has conflicting constraints (e.g. vegetarian asking for chicken). Ends the turn immediately.",
   parameters: {
     type: "object",
     properties: {
@@ -243,6 +243,7 @@ export async function runGenieTurn(input: RunGenieTurnInput): Promise<RunGenieTu
             name: tc.name,
             arguments: JSON.stringify(tc.arguments),
           },
+          ...(tc.extraContent ? { extra_content: tc.extraContent } : {}),
         })),
       });
 
@@ -355,8 +356,19 @@ export async function runGenieTurn(input: RunGenieTurnInput): Promise<RunGenieTu
           args["acknowledged"] = gate.acknowledged;
         }
 
-        // Execute live tool on /mcp
-        const rawRes = await mcpClient.callTool({ name: tc.name, arguments: args });
+        // Execute live tool on /mcp (1 safe retry on transient network error for read-only tools only).
+        const READ_ONLY_MCP_TOOLS = new Set(["search_restaurants", "get_menu", "view_cart", "track_order"]);
+        let rawRes: unknown;
+        try {
+          rawRes = await mcpClient.callTool({ name: tc.name, arguments: args });
+        } catch (err) {
+          if (READ_ONLY_MCP_TOOLS.has(tc.name)) {
+            await new Promise((r) => setTimeout(r, 500));
+            rawRes = await mcpClient.callTool({ name: tc.name, arguments: args });
+          } else {
+            throw err;
+          }
+        }
         const parsed = parseMcpToolResult(rawRes);
         const resultSummary = summarizeToolResult(tc.name, parsed.isError, parsed.data);
 

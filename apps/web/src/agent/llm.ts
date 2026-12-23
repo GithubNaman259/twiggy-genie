@@ -16,6 +16,8 @@ export interface LlmToolCall {
   readonly id: string;
   readonly name: string;
   readonly arguments: Record<string, unknown>;
+  /** Preserved verbatim for Gemini 3.x thought_signature round-tripping on multi-step tool calls. */
+  readonly extraContent?: Record<string, unknown>;
 }
 
 export interface LlmMessage {
@@ -25,6 +27,7 @@ export interface LlmMessage {
     readonly id: string;
     readonly type: "function";
     readonly function: { readonly name: string; readonly arguments: string };
+    readonly extra_content?: Record<string, unknown>;
   }>;
   readonly tool_call_id?: string;
 }
@@ -108,7 +111,7 @@ export async function callLlmWithTools(
 
   let lastError: unknown;
   for (const target of targets) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const res = await fetch(target.url, {
           method: "POST",
@@ -116,6 +119,7 @@ export async function callLlmWithTools(
             "content-type": "application/json",
             authorization: `Bearer ${target.apiKey}`,
           },
+          signal: AbortSignal.timeout(25_000),
           body: JSON.stringify({
             model: target.model,
             temperature: cfg.temperature ?? 0,
@@ -134,8 +138,8 @@ export async function callLlmWithTools(
 
         if (res.status === 429 || res.status >= 500) {
           lastError = new Error(`${target.name} HTTP ${res.status}`);
-          if (attempt === 0) {
-            await sleep(800);
+          if (attempt < 2) {
+            await sleep(900 * (attempt + 1));
             continue;
           }
           break;
@@ -154,6 +158,7 @@ export async function callLlmWithTools(
               tool_calls?: Array<{
                 id?: string;
                 function?: { name?: string; arguments?: string };
+                extra_content?: Record<string, unknown>;
               }>;
             };
           }>;
@@ -167,6 +172,7 @@ export async function callLlmWithTools(
             id: tc.id ?? `call_${idx}_${Date.now()}`,
             name: tc.function!.name!,
             arguments: parseJsonArgs(tc.function?.arguments ?? "{}"),
+            ...(tc.extra_content ? { extraContent: tc.extra_content } : {}),
           }));
 
         return {
@@ -179,7 +185,7 @@ export async function callLlmWithTools(
         };
       } catch (err) {
         lastError = err;
-        if (attempt === 0) await sleep(600);
+        if (attempt < 2) await sleep(700 * (attempt + 1));
       }
     }
   }

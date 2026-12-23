@@ -27,7 +27,7 @@ export function getWebConfig() {
     geminiApiKey: process.env["GEMINI_API_KEY"] ?? "",
     groqApiKey: process.env["GROQ_API_KEY"] ?? "",
     llmProvider: (process.env["LLM_PROVIDER"] ?? "gemini").toLowerCase(),
-    llmModel: process.env["LLM_MODEL"] ?? "gemini-2.5-flash",
+    llmModel: process.env["LLM_MODEL"] ?? "gemini-3.5-flash-lite",
     groqModel: process.env["GROQ_MODEL"] ?? "llama-3.3-70b-versatile",
   };
 }
