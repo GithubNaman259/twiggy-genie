@@ -21,12 +21,12 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for full system and ER diagrams, and [doc
 | M1 | Sign up/login, profile (4 diets, allergens, budget, city), per-user isolation, `POST /api/eval/token` | Complete — verified live against Neon Postgres 18 |
 | M2 | Search filters, Haversine ETA, carts, orders, timestamp-derived simulator, closed-restaurant guard | Complete — verified live against Neon Postgres 18 |
 | M3 | Remote `/mcp` (exact 8 tools, typed schemas, confirmation ID flow) | Complete — verified live on Render (`smoke-test-mcp.mjs` PASSED) |
-| M4 | Genie agent on `/mcp`, multi-turn edits, `ask_clarification`, `ConfirmationGate` | Planned (Day 4) |
+| M4 | Genie agent on `/mcp`, multi-turn edits, `ask_clarification`, `ConfirmationGate` | Complete (`apps/web`, `ConfirmationGate`, trace, live cart, SSE; Vercel deploy + LLM key pending) |
 | M5 | Code-level policy engine (`packages/policy`) + injection defense | Complete (8/8 injections flagged, 0 false positives, 120k-cell property test passing) |
-| M6 | Eval runner (≥25 / 40 intents × 3 repeats) + independent verifier | Planned (Day 4–5) |
-| G1 | Streaming replies + readable tool-call trace + live cart panel | Planned (Day 4) |
+| M6 | Eval runner (≥25 / 40 intents × 3 repeats) + independent verifier | Harness & standalone verifier complete (2/2 tests); live LLM run pending `GEMINI_API_KEY` |
+| G1 | Streaming replies + readable tool-call trace + live cart panel | Complete (`/genie`) |
 | G2 | Preference memory ("your usual?") | Planned (Day 5) |
-| G3 | Live order tracking over SSE | Planned (Day 4) |
+| G3 | Live order tracking over SSE | Complete (API + inline Genie card + `/track/[orderId]`) |
 | Bonus | Hinglish & time-of-day suggestions | Planned (Day 5) |
 
 ## Live Deployment ($0 Free Stack)
@@ -92,7 +92,8 @@ npm test
 - [PLAN.md](PLAN.md) — Revised 5-day plan
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System & ER diagrams, invariants, trade-offs
 - [docs/BUILD_LOG.md](docs/BUILD_LOG.md) — Step-by-step log (succeeded / went wrong / fix)
-- **Daily Handoff Snapshots** (full engineer/AI-agent context per day): [Day 1](docs/daily/DAY_1.md) · [Day 2](docs/daily/DAY_2.md) · [Day 3](docs/daily/DAY_3.md)
+- **Daily Handoff Snapshots** (full engineer/AI-agent context per day): [Day 1](docs/daily/DAY_1.md) · [Day 2](docs/daily/DAY_2.md) · [Day 3](docs/daily/DAY_3.md) · [Day 4](docs/daily/DAY_4.md)
+- [docs/DESIGN.md](docs/DESIGN.md) — Twiggy brand, colors, typography & UX specification
 - [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture Decision Records (ADRs)
 - [docs/API_REFERENCE.md](docs/API_REFERENCE.md) — Complete REST endpoint reference & error contract
 - [docs/DATASET_NOTES.md](docs/DATASET_NOTES.md) — Audited `twiggy_genie_v1` dataset notes (`data/`)

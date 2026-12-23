@@ -194,3 +194,21 @@ Running chronological log of every build step: **what succeeded**, **what went w
   1. Documented the cold-start behavior clearly (strong case for setting up the free `cron-job.org` 10-min ping before grading).
   2. Passed `effectiveMode` into `upsertCartItem`.
 
+---
+
+## Day 4 — 2026-12-23
+
+### Step 4.1: Save design system (`docs/DESIGN.md`) and build `apps/web` + `evals/`
+- **What succeeded:**
+  - Saved user's design spec into `docs/DESIGN.md` (Twiggy Orange `#F47721`, Genie Purple `#6941C6`, `#F3EEFF`/`#3E287A`, Deep Ink `#252536`, `Plus Jakarta Sans`, original SVG wordmark, 74px header, mobile bottom nav, reduced motion, `aria-live`).
+  - Built `apps/web` (Next.js 15 App Router, Vercel Hobby `sin1`): httpOnly-cookie BFF API routes (including 1-click `/api/auth/demo` for incognito reviews, SSE proxy, and `POST /api/chat` with `maxDuration = 60`), all 7 routes (`/`, `/food`, `/genie`, `/orders`, `/track/[orderId]`, `/account`, `/auth`), and reusable `OrderTrackerCard` (G3).
+  - Built Genie agent core (`apps/web/src/agent/*`): deterministic English/Hinglish `allergens` accumulator, negation-safe `ConfirmationGate` (enforces preview + new affirmative + second confirm for `HIGH_VALUE` > ₹2,000), `ask_clarification` (max 1/turn), swappable Gemini primary + Groq fallback adapter (`llm.ts`), readable tool-call trace (`trace.ts`, G1), and MCP-backed `runTurn.ts`.
+  - Built standalone `evals/` harness (`verifier.mjs` with zero imports from `packages/*`, `verifier.test.mjs`, `pricing.mjs`, `runner.mjs`).
+  - Passed `typecheck`, `agent.test.ts` (**4/4**), and `verifier.test.mjs` (**2/2**).
+- **What went wrong:**
+  1. `isCleanAffirmative("haan kar do")` initially returned `false` because the regex only allowed a single phrase without short Hinglish/English combinations.
+  2. Offline sandbox blocked `npm install` and `next/font/google` (`ENOTFOUND fonts.googleapis.com`).
+- **How it was fixed:**
+  1. Expanded `AFFIRMATIVE_RE` in `confirmationGate.ts` to allow short natural affirmative combos while still strictly rejecting negation/edit/question markers.
+  2. Ran `npm install` and `next build` with network access enabled — **exit 0** (20/20 pages + 15 BFF routes, `Plus Jakarta Sans` bundled cleanly, `/genie` 114 kB First Load JS).
+
