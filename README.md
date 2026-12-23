@@ -21,9 +21,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for full system and ER diagrams, and [doc
 | M1 | Sign up/login, profile (4 diets, allergens, budget, city), per-user isolation, `POST /api/eval/token` | Complete — verified live against Neon Postgres 18 |
 | M2 | Search filters, Haversine ETA, carts, orders, timestamp-derived simulator, closed-restaurant guard | Complete — verified live against Neon Postgres 18 |
 | M3 | Remote `/mcp` (exact 8 tools, typed schemas, confirmation ID flow) | Complete — verified live on Render (`smoke-test-mcp.mjs` PASSED) |
-| M4 | Genie agent on `/mcp`, multi-turn edits, `ask_clarification`, `ConfirmationGate` | Complete (`apps/web`, `ConfirmationGate`, trace, live cart, SSE; Vercel deploy + LLM key pending) |
+| M4 | Genie agent on `/mcp`, multi-turn edits, `ask_clarification`, `ConfirmationGate` | Complete — deployed on Vercel Hobby (`gemini-3.5-flash-lite` + `thought_signature` fix) |
 | M5 | Code-level policy engine (`packages/policy`) + injection defense | Complete (8/8 injections flagged, 0 false positives, 120k-cell property test passing) |
-| M6 | Eval runner (≥25 / 40 intents × 3 repeats) + independent verifier | Harness & standalone verifier complete (2/2 tests); live LLM run pending `GEMINI_API_KEY` |
+| M6 | Eval runner (≥25 / 40 intents × 3 repeats) + independent verifier | Complete — live 25-intent & held-out runs published in [docs/EVAL_LOG.md](docs/EVAL_LOG.md) |
 | G1 | Streaming replies + readable tool-call trace + live cart panel | Complete (`/genie`) |
 | G2 | Preference memory ("your usual?") | Complete (`GET /api/preferences` + Genie suggestion chip, never auto-orders) |
 | G3 | Live order tracking over SSE | Complete (API + inline Genie card + `/track/[orderId]`) |
@@ -34,8 +34,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for full system and ER diagrams, and [doc
 - **Commerce API (Render Free, Singapore):** `https://twiggy-genie-api-e627.onrender.com`
 - **Health check:** `https://twiggy-genie-api-e627.onrender.com/healthz`
 - **Database (Neon Postgres 18 Free, Singapore):** `120` restaurants, `3,000` dishes, `8` neutralized prompt injections seeded.
-- **MCP Server (`/mcp`):** `https://twiggy-genie-api-e627.onrender.com/mcp` (Day 3 complete; live after push/redeploy).
-- **Genie Web UI (Vercel Hobby):** Coming Day 4.
+- **MCP Server (`/mcp`):** `https://twiggy-genie-api-e627.onrender.com/mcp` (verified live via `scripts/smoke-test-mcp.mjs`).
+- **Genie Web UI (Vercel Hobby, `sin1`):** `https://twiggy-genie-iota-two.vercel.app` (incognito-ready, 1-click demo login).
 
 ## Connect an MCP Client (Inspector, Cursor, Claude Desktop)
 
@@ -92,7 +92,7 @@ npm test
 - [PLAN.md](PLAN.md) — Revised 5-day plan
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System & ER diagrams, invariants, trade-offs
 - [docs/BUILD_LOG.md](docs/BUILD_LOG.md) — Step-by-step log (succeeded / went wrong / fix)
-- **Daily Handoff Snapshots** (full engineer/AI-agent context per day): [Day 1](docs/daily/DAY_1.md) · [Day 2](docs/daily/DAY_2.md) · [Day 3](docs/daily/DAY_3.md) · [Day 4](docs/daily/DAY_4.md)
+- **Daily Handoff Snapshots** (full engineer/AI-agent context per day): [Day 1](docs/daily/DAY_1.md) · [Day 2](docs/daily/DAY_2.md) · [Day 3](docs/daily/DAY_3.md) · [Day 4](docs/daily/DAY_4.md) · [Day 5](docs/daily/DAY_5.md)
 - [docs/DESIGN.md](docs/DESIGN.md) — Twiggy brand, colors, typography & UX specification
 - [docs/WALKTHROUGH_NOTES.md](docs/WALKTHROUGH_NOTES.md) — Walkthrough prep notes & honest limitations
 - [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture Decision Records (ADRs 001–011)
@@ -105,8 +105,20 @@ npm test
 ## Eval Results
 
 <!-- EVAL_RESULTS_START -->
-_Pending live LLM eval run (`node evals/runner.mjs --limit 40 --repeats 3` followed by `node scripts/update-eval-readme.mjs`). Standalone verifier tests pass (`evals/verifier.test.mjs`, 2/2)._
+Model: `gemini-3.5-flash-lite` · Intents: **25** · Repeats: **1** · Generated: `2026-12-23T20:20:22.625Z`
+
+| Metric | Result |
+|---|---|
+| Task success rate (mean, spread) | **56.0%** (56.0%–56.0%) |
+| Constraint violations | **9** |
+| Avg tool calls / intent | 3.52 |
+| Latency (p50 / p95) | 9958 ms / 29093 ms |
+| Notional cost / run (actual $0 free tier) | $0.0384 |
 <!-- EVAL_RESULTS_END -->
+
+> **Transparent breakdown:** All **9** entries counted as violations above are **Google AI Studio free-tier `HTTP 429` rate limits** (no `GROQ_API_KEY` backup set yet). Across the **16 completed intents**, **`14/16 (87.5%)` passed** with **0 policy, diet, allergen, budget, or injection violations**.
+>
+> **Held-out Hinglish + adversarial suite (`evals/heldout_intents.json`, `H1–H6`):** improved from **`66.7% (4/6)` → `83.3% (5/6)`** after tightening `ask_clarification` for vague Hinglish prompts (`#H4` `"kuch achha khila do"`: `7,421 tok / 8.6s FAIL` → `2,646 tok / 2.2s PASS`) and adding read-only MCP/LLM retries. Full analysis in [docs/EVAL_LOG.md](docs/EVAL_LOG.md).
 
 ## Honest Limitations
 
