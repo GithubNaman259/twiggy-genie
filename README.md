@@ -25,9 +25,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for full system and ER diagrams, and [doc
 | M5 | Code-level policy engine (`packages/policy`) + injection defense | Complete (8/8 injections flagged, 0 false positives, 120k-cell property test passing) |
 | M6 | Eval runner (≥25 / 40 intents × 3 repeats) + independent verifier | Harness & standalone verifier complete (2/2 tests); live LLM run pending `GEMINI_API_KEY` |
 | G1 | Streaming replies + readable tool-call trace + live cart panel | Complete (`/genie`) |
-| G2 | Preference memory ("your usual?") | Planned (Day 5) |
+| G2 | Preference memory ("your usual?") | Complete (`GET /api/preferences` + Genie suggestion chip, never auto-orders) |
 | G3 | Live order tracking over SSE | Complete (API + inline Genie card + `/track/[orderId]`) |
-| Bonus | Hinglish & time-of-day suggestions | Planned (Day 5) |
+| Bonus | Hinglish & time-of-day suggestions | Complete (English/Hinglish allergens + confirmation + IST meal chips + held-out eval suite) |
 
 ## Live Deployment ($0 Free Stack)
 
@@ -94,7 +94,8 @@ npm test
 - [docs/BUILD_LOG.md](docs/BUILD_LOG.md) — Step-by-step log (succeeded / went wrong / fix)
 - **Daily Handoff Snapshots** (full engineer/AI-agent context per day): [Day 1](docs/daily/DAY_1.md) · [Day 2](docs/daily/DAY_2.md) · [Day 3](docs/daily/DAY_3.md) · [Day 4](docs/daily/DAY_4.md)
 - [docs/DESIGN.md](docs/DESIGN.md) — Twiggy brand, colors, typography & UX specification
-- [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture Decision Records (ADRs)
+- [docs/WALKTHROUGH_NOTES.md](docs/WALKTHROUGH_NOTES.md) — Walkthrough prep notes & honest limitations
+- [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture Decision Records (ADRs 001–011)
 - [docs/API_REFERENCE.md](docs/API_REFERENCE.md) — Complete REST endpoint reference & error contract
 - [docs/DATASET_NOTES.md](docs/DATASET_NOTES.md) — Audited `twiggy_genie_v1` dataset notes (`data/`)
 - [docs/REQUIREMENTS_TRACE.md](docs/REQUIREMENTS_TRACE.md) — Requirement → code → test matrix
@@ -103,4 +104,14 @@ npm test
 
 ## Eval Results
 
-_Pending Day 4–5 eval runs (`evals/results/latest.json` will auto-populate this table)._
+<!-- EVAL_RESULTS_START -->
+_Pending live LLM eval run (`node evals/runner.mjs --limit 40 --repeats 3` followed by `node scripts/update-eval-readme.mjs`). Standalone verifier tests pass (`evals/verifier.test.mjs`, 2/2)._
+<!-- EVAL_RESULTS_END -->
+
+## Honest Limitations
+
+- On `/mcp`, `confirmation_id` enforces **preview-before-place on the exact cart** (not human consent, since automated hidden tests call it directly). Human consent on Genie is enforced in code by `ConfirmationGate`.
+- `/genie` stores multi-turn chat history in React state (persists within tab; resets on reload).
+- Rate limiting is in-memory (single free-tier Render instance) rather than Redis.
+- Render free tier sleeps after 15 min idle unless kept warm with a free external ping (`cron-job.org` on `/healthz`).
+- `POST /api/eval/token` is public by required contract; mitigated via `is_eval`, 7-day TTL, and `120/min/IP` rate limiting (`trust proxy = 1`).

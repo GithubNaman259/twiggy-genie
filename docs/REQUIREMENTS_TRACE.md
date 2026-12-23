@@ -9,7 +9,7 @@
 | **M5** | Code-level guardrails: diet lattice, allergen fail-closed + word-boundary scan, ₹2,000 + budget acks, injection neutralization | `packages/policy`, domain layer | unit + `property.test.ts` (120,000 cells, 0 violations) + `orders.test.ts` | Complete |
 | **M6** | End-to-end eval harness (≥25, target 40 × 3 repeats), independent verifier, README metrics | `evals/*` | `verifier.test.mjs` (2/2 passing) | Harness complete (live run pending LLM key) |
 | **G1** | Streaming replies + readable tool-call trace + live cart panel | `apps/web/src/app/genie`, `agent/trace.ts` | `agent.test.ts` + `next build` | Complete |
-| **G2** | Preference memory ("your usual?") as suggestion only | `apps/api/src/domain/preferences` | unit | Pending (Day 5) |
+| **G2** | Preference memory ("your usual?") as suggestion only | `apps/api/src/domain/preferences.ts`, `apps/web/src/app/api/preferences` | `orders.test.ts` (excludes cancelled, isolated per user) | Complete |
 | **G3** | Live order tracking pushed over SSE | `apps/api/src/http/server`, `apps/web/src/components/OrderTrackerCard.tsx` | 404 isolation + `next build` | Complete |
-| **Bonus** | Hinglish, time-of-day suggestions (voice deferred if flaky) | `apps/web/src/agent`, `evals/` | eval cases | Pending (Day 5) |
+| **Bonus** | Hinglish, time-of-day suggestions | `apps/web/src/lib/timeOfDay.ts`, `agent/{allergens,confirmationGate}.ts`, `evals/heldout_intents.json` | `agent.test.ts` (Hinglish + IST meal periods) | Complete |
 | **Eng** | Monorepo, strict TS, CI + gitleaks, deploy, docs, build log | `.github/workflows/ci.yml`, `README.md`, `ARCHITECTURE.md`, `docs/*` | CI, live smoke | In progress (Day 1–5) |

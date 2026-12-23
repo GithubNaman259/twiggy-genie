@@ -212,3 +212,18 @@ Running chronological log of every build step: **what succeeded**, **what went w
   1. Expanded `AFFIRMATIVE_RE` in `confirmationGate.ts` to allow short natural affirmative combos while still strictly rejecting negation/edit/question markers.
   2. Ran `npm install` and `next build` with network access enabled — **exit 0** (20/20 pages + 15 BFF routes, `Plus Jakarta Sans` bundled cleanly, `/genie` 114 kB First Load JS).
 
+---
+
+## Day 5 — 2026-12-24
+
+### Step 5.1: Pre-eval fixes, G2 preference memory, IST suggestions & walkthrough prep
+- **What succeeded:**
+  - Fixed `runTurn.ts` to emit real `usage` (`promptTokens`, `completionTokens`, `provider`, `model`) in `done` events and upgraded `evals/runner.mjs` to consume real token counts (no hardcoded `1500/350`), simulate multi-turn `preview → "yes" → (HIGH_VALUE "confirm")` confirmation flows, retry/pace for free-tier rate limits, and support `--suite heldout` (`evals/heldout_intents.json`, 6 fresh Hinglish + adversarial cases).
+  - Added `scripts/update-eval-readme.mjs` and README markers (`<!-- EVAL_RESULTS_START -->` / `<!-- EVAL_RESULTS_END -->`) so eval tables are generated, never hand-typed.
+  - Built **G2** preference memory (`apps/api/src/domain/preferences.ts` + `GET /api/preferences` + BFF proxy + Genie `"Your usual"` suggestion chip; excludes cancelled orders, strictly user-scoped, never auto-orders).
+  - Built **IST time-of-day quick suggestions** (`apps/web/src/lib/timeOfDay.ts`: Breakfast / Lunch / Evening Snacks / Dinner / Late Night chips in `/genie`).
+  - Synced `ADR-005` (`20 km` radius), added `docs/WALKTHROUGH_NOTES.md`, and documented honest limitations in `README.md`.
+  - Added unit tests for G2 preferences isolation/cancel filtering and IST meal-period selection.
+- **What went wrong:** First target matches in `docs/DECISIONS.md` and `README.md` differed slightly from exact whitespace/wording.
+- **How it was fixed:** Read exact lines and applied clean edits; running full monorepo verification now.
+

@@ -55,6 +55,7 @@ Each ADR documents the context, decision, rejected alternatives, and trade-offs 
   - `travel_min = (distance_km / 25) * 60` (urban average speed)
   - `eta_min = Math.ceil(prep_min + travel_min + 5)` (5-min pickup/handoff buffer)
   - Cart/preview ETA uses the **slowest item's** prep time (dishes cook in parallel).
+  - **Default max delivery radius = `20 km`** (raised from `10 km` on Day 2 after auditing all 6 city centroids — max road distances reach `15.90 km` in Chennai and `13.37 km` in Bengaluru, so `10 km` wrongly blocked `R001`/`D0001`).
   - All "open now" and simulator checks take a `Clock` interface operating in `Asia/Kolkata`.
 
 ## ADR-006: Stateless Streamable HTTP MCP & Timestamp-Derived Simulator
