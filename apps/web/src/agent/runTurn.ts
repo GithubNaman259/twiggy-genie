@@ -446,7 +446,15 @@ export async function runGenieTurn(input: RunGenieTurnInput): Promise<RunGenieTu
         model: lastModel,
       },
     };
-    emit({ type: "done", payload: { pendingPreview, accumulatedAvoidAllergens: updatedAvoidAllergens, orderPlaced } });
+    emit({
+      type: "done",
+      payload: {
+        pendingPreview,
+        accumulatedAvoidAllergens: updatedAvoidAllergens,
+        orderPlaced,
+        usage: output.usage,
+      },
+    });
     return output;
   } finally {
     await mcpClient.close();
