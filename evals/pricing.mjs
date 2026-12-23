@@ -7,7 +7,9 @@
  */
 
 export const NOTIONAL_PRICING_PER_1M_USD = {
-  "gemini-2.5-flash": { input: 0.15, output: 0.60, note: "notional (free tier actual $0)" },
+  "gemini-3.5-flash-lite": { input: 0.10, output: 0.40, note: "notional (free tier actual $0)" },
+  "gemini-3.5-flash": { input: 0.30, output: 1.20, note: "notional (free tier actual $0)" },
+  "gemini-2.5-flash": { input: 0.15, output: 0.60, note: "notional (deprecated for new keys)" },
   "llama-3.3-70b-versatile": { input: 0.59, output: 0.79, note: "notional (free tier actual $0)" },
 };
 

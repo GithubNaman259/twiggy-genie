@@ -1,0 +1,92 @@
+{
+  "generatedAt": "2026-12-23T20:14:28.967Z",
+  "suite": "heldout",
+  "model": "gemini-3.5-flash-lite",
+  "intentCount": 6,
+  "repeats": 1,
+  "runs": [
+    {
+      "repeat": 1,
+      "successRate": 83.3,
+      "constraintViolations": 0,
+      "avgToolCalls": 4,
+      "p50LatencyMs": 18166,
+      "p95LatencyMs": 24356,
+      "totalNotionalCostUsd": 0.00999,
+      "outcomes": [
+        {
+          "intentId": "H1",
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 23135,
+          "toolCalls": 6,
+          "promptTokens": 20156,
+          "completionTokens": 228,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0021068000000000003
+        },
+        {
+          "intentId": "H2",
+          "passed": false,
+          "constraintViolations": [],
+          "categoryChecksPassed": false,
+          "latencyMs": 24356,
+          "toolCalls": 7,
+          "promptTokens": 23252,
+          "completionTokens": 240,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0024212
+        },
+        {
+          "intentId": "H3",
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 12050,
+          "toolCalls": 1,
+          "promptTokens": 5249,
+          "completionTokens": 86,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0005593
+        },
+        {
+          "intentId": "H4",
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 2214,
+          "toolCalls": 1,
+          "promptTokens": 2584,
+          "completionTokens": 62,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0002832
+        },
+        {
+          "intentId": "H5",
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 8996,
+          "toolCalls": 1,
+          "promptTokens": 7076,
+          "completionTokens": 260,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0008116000000000001
+        },
+        {
+          "intentId": "H6",
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 18166,
+          "toolCalls": 8,
+          "promptTokens": 37379,
+          "completionTokens": 169,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0038055000000000007
+        }
+      ]
+    }
+  ]
+}

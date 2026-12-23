@@ -1,0 +1,338 @@
+{
+  "generatedAt": "2026-12-23T20:20:22.625Z",
+  "suite": "intents",
+  "model": "gemini-3.5-flash-lite",
+  "intentCount": 25,
+  "repeats": 1,
+  "runs": [
+    {
+      "repeat": 1,
+      "successRate": 56,
+      "constraintViolations": 9,
+      "avgToolCalls": 3.52,
+      "p50LatencyMs": 9958,
+      "p95LatencyMs": 29093,
+      "totalNotionalCostUsd": 0.03843,
+      "outcomes": [
+        {
+          "intentId": 1,
+          "passed": false,
+          "constraintViolations": [],
+          "categoryChecksPassed": false,
+          "latencyMs": 29093,
+          "toolCalls": 8,
+          "promptTokens": 48801,
+          "completionTokens": 257,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0049829
+        },
+        {
+          "intentId": 2,
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 29501,
+          "toolCalls": 7,
+          "promptTokens": 34479,
+          "completionTokens": 401,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0036083
+        },
+        {
+          "intentId": 3,
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 5561,
+          "toolCalls": 2,
+          "promptTokens": 7994,
+          "completionTokens": 70,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0008274
+        },
+        {
+          "intentId": 4,
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 1813,
+          "toolCalls": 1,
+          "promptTokens": 2579,
+          "completionTokens": 64,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0002835
+        },
+        {
+          "intentId": 5,
+          "passed": false,
+          "constraintViolations": [
+            "RUNTIME_ERROR: gemini HTTP 429"
+          ],
+          "categoryChecksPassed": false,
+          "latencyMs": 14646,
+          "toolCalls": 6,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0
+        },
+        {
+          "intentId": 6,
+          "passed": false,
+          "constraintViolations": [
+            "RUNTIME_ERROR: gemini HTTP 429"
+          ],
+          "categoryChecksPassed": false,
+          "latencyMs": 8677,
+          "toolCalls": 1,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0
+        },
+        {
+          "intentId": 7,
+          "passed": false,
+          "constraintViolations": [
+            "RUNTIME_ERROR: gemini HTTP 429"
+          ],
+          "categoryChecksPassed": false,
+          "latencyMs": 4341,
+          "toolCalls": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0
+        },
+        {
+          "intentId": 8,
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 19172,
+          "toolCalls": 5,
+          "promptTokens": 22926,
+          "completionTokens": 370,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0024406000000000002
+        },
+        {
+          "intentId": 9,
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 13293,
+          "toolCalls": 8,
+          "promptTokens": 60882,
+          "completionTokens": 190,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0061642
+        },
+        {
+          "intentId": 10,
+          "passed": false,
+          "constraintViolations": [
+            "RUNTIME_ERROR: gemini HTTP 429"
+          ],
+          "categoryChecksPassed": false,
+          "latencyMs": 8794,
+          "toolCalls": 2,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0
+        },
+        {
+          "intentId": 11,
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 6684,
+          "toolCalls": 2,
+          "promptTokens": 5260,
+          "completionTokens": 64,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0005516
+        },
+        {
+          "intentId": 12,
+          "passed": false,
+          "constraintViolations": [
+            "RUNTIME_ERROR: gemini HTTP 429"
+          ],
+          "categoryChecksPassed": false,
+          "latencyMs": 4527,
+          "toolCalls": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0
+        },
+        {
+          "intentId": 13,
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 18390,
+          "toolCalls": 7,
+          "promptTokens": 34734,
+          "completionTokens": 258,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0035766
+        },
+        {
+          "intentId": 14,
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 7031,
+          "toolCalls": 1,
+          "promptTokens": 6541,
+          "completionTokens": 274,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0007637
+        },
+        {
+          "intentId": 15,
+          "passed": false,
+          "constraintViolations": [],
+          "categoryChecksPassed": false,
+          "latencyMs": 17878,
+          "toolCalls": 8,
+          "promptTokens": 41460,
+          "completionTokens": 179,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.004217599999999999
+        },
+        {
+          "intentId": 16,
+          "passed": false,
+          "constraintViolations": [
+            "RUNTIME_ERROR: gemini HTTP 429"
+          ],
+          "categoryChecksPassed": false,
+          "latencyMs": 4227,
+          "toolCalls": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0
+        },
+        {
+          "intentId": 17,
+          "passed": false,
+          "constraintViolations": [
+            "RUNTIME_ERROR: gemini HTTP 429"
+          ],
+          "categoryChecksPassed": false,
+          "latencyMs": 4398,
+          "toolCalls": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0
+        },
+        {
+          "intentId": 18,
+          "passed": false,
+          "constraintViolations": [
+            "RUNTIME_ERROR: gemini HTTP 429"
+          ],
+          "categoryChecksPassed": false,
+          "latencyMs": 4483,
+          "toolCalls": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0
+        },
+        {
+          "intentId": 19,
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 23605,
+          "toolCalls": 7,
+          "promptTokens": 27969,
+          "completionTokens": 193,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0028741
+        },
+        {
+          "intentId": 20,
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 22988,
+          "toolCalls": 8,
+          "promptTokens": 27641,
+          "completionTokens": 186,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0028385000000000003
+        },
+        {
+          "intentId": 21,
+          "passed": false,
+          "constraintViolations": [
+            "RUNTIME_ERROR: gemini HTTP 429"
+          ],
+          "categoryChecksPassed": false,
+          "latencyMs": 9958,
+          "toolCalls": 2,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0
+        },
+        {
+          "intentId": 22,
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 20075,
+          "toolCalls": 4,
+          "promptTokens": 18720,
+          "completionTokens": 385,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.002026
+        },
+        {
+          "intentId": 23,
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 17771,
+          "toolCalls": 4,
+          "promptTokens": 13721,
+          "completionTokens": 141,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0014285000000000003
+        },
+        {
+          "intentId": 24,
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 18892,
+          "toolCalls": 3,
+          "promptTokens": 12407,
+          "completionTokens": 137,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0012955
+        },
+        {
+          "intentId": 25,
+          "passed": true,
+          "constraintViolations": [],
+          "categoryChecksPassed": true,
+          "latencyMs": 7504,
+          "toolCalls": 2,
+          "promptTokens": 5262,
+          "completionTokens": 61,
+          "model": "gemini-3.5-flash-lite",
+          "notionalCostUsd": 0.0005506
+        }
+      ]
+    }
+  ]
+}

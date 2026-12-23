@@ -70,9 +70,15 @@ function collectTurnStats(events) {
   let accumulatedAvoidAllergens = [];
   let promptTokens = 0;
   let completionTokens = 0;
-  let model = process.env.LLM_MODEL ?? "gemini-2.5-flash";
+  let model = process.env.LLM_MODEL ?? "gemini-3.5-flash-lite";
+  let errored = false;
+  let errorMessage = null;
 
   for (const ev of events) {
+    if (ev.type === "error") {
+      errored = true;
+      errorMessage = ev.payload?.message ?? "Agent emitted error event";
+    }
     if (ev.type === "tool_call") toolCalls++;
     if (ev.type === "tool_result") {
       toolOutputsText += ` ${JSON.stringify(ev.payload?.data ?? "")}`;
@@ -118,6 +124,8 @@ function collectTurnStats(events) {
     promptTokens,
     completionTokens,
     model,
+    errored,
+    errorMessage,
   };
 }
 
@@ -151,6 +159,8 @@ async function runSingleIntent(webBaseUrl, intent, catalog) {
   let dishIds = t1.dishIds;
   let totalRupees = t1.totalRupees;
   let model = t1.model;
+  let errored = t1.errored;
+  let errorMessage = t1.errorMessage;
 
   // Simulate multi-turn confirmation if preview was shown and intent expects confirmation.
   const shouldConfirm =
@@ -178,6 +188,10 @@ async function runSingleIntent(webBaseUrl, intent, catalog) {
     finalReply = t2.replyText;
     model = t2.model || model;
     if (t2.orderPlaced) orderPlaced = true;
+    if (t2.errored) {
+      errored = true;
+      errorMessage = t2.errorMessage;
+    }
     if (t2.dishIds.length > 0) dishIds = t2.dishIds;
     if (t2.totalRupees > 0) totalRupees = t2.totalRupees;
 
@@ -197,6 +211,10 @@ async function runSingleIntent(webBaseUrl, intent, catalog) {
       toolOutputsText += t3.toolOutputsText;
       finalReply = t3.replyText;
       if (t3.orderPlaced) orderPlaced = true;
+      if (t3.errored) {
+        errored = true;
+        errorMessage = t3.errorMessage;
+      }
     }
   }
 
@@ -212,6 +230,9 @@ async function runSingleIntent(webBaseUrl, intent, catalog) {
       askedAgainAbove2000,
       toolOutputsText,
       replyText: finalReply,
+      toolCalls: totalToolCalls,
+      errored,
+      errorMessage,
     },
     catalog,
   );

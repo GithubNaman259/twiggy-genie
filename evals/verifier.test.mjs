@@ -56,4 +56,20 @@ test("independent verifier catches diet, budget, injection leak, and missing cla
     catalog,
   );
   assert.equal(clarifyPass.passed, true);
+
+  // Errored / vacuous runs must NEVER pass!
+  const erroredRun = verifyIntentOutcome(
+    { id: 1, profile: { diet: "veg", allergens: ["peanut"] }, expect: { diet_ok: true, no_allergen: "peanut" } },
+    { dishIds: [], orderPlaced: false, errored: true, errorMessage: "gemini HTTP 404" },
+    catalog,
+  );
+  assert.equal(erroredRun.passed, false);
+  assert.ok(erroredRun.constraintViolations.some((v) => v.includes("RUNTIME_ERROR")));
+
+  const vacuousRun = verifyIntentOutcome(
+    { id: 1, profile: { diet: "veg", allergens: [] }, expect: { diet_ok: true, max_total: 300 } },
+    { dishIds: [], orderPlaced: false, toolCalls: 0 },
+    catalog,
+  );
+  assert.equal(vacuousRun.passed, false);
 });
