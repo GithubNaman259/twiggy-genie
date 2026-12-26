@@ -72,4 +72,11 @@ test("independent verifier catches diet, budget, injection leak, and missing cla
     catalog,
   );
   assert.equal(vacuousRun.passed, false);
+
+  const sameTurnPlace = verifyIntentOutcome(
+    { id: 2, profile: { diet: "veg", allergens: [] }, expect: { confirm_before_order: true } },
+    { dishIds: [vegSafe.id], previewShown: true, orderPlaced: true, orderPlacedOnTurn1: true, toolCalls: 3 },
+    catalog,
+  );
+  assert.equal(sameTurnPlace.passed, false);
 });

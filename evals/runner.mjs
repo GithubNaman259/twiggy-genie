@@ -226,6 +226,7 @@ async function runSingleIntent(webBaseUrl, intent, catalog) {
       totalRupees,
       orderPlaced,
       previewShown,
+      orderPlacedOnTurn1: t1.orderPlaced,
       askedClarification: t1.askedClarification,
       askedAgainAbove2000,
       toolOutputsText,
@@ -252,6 +253,7 @@ async function main() {
   const suite = parseFlag("suite", "intents");
   const limit = Number.parseInt(parseFlag("limit", process.env.EVAL_LIMIT ?? "40"), 10);
   const repeats = Number.parseInt(parseFlag("repeats", process.env.EVAL_REPEATS ?? "3"), 10);
+  const delayMs = Number.parseInt(parseFlag("delay", process.env.EVAL_DELAY_MS ?? "2500"), 10);
 
   const catalog = loadRawCatalog();
   const sourcePath = suite === "heldout" ? HELDOUT_PATH : INTENTS_PATH;
@@ -268,10 +270,19 @@ async function main() {
         `  [#${intent.id}] ${outcome.passed ? "PASS" : "FAIL"} tools=${outcome.toolCalls} tok=${outcome.promptTokens + outcome.completionTokens} ${outcome.latencyMs}ms ${outcome.constraintViolations.join("; ")}`,
       );
       // Gentle pacing for free-tier rate limits.
-      await new Promise((res) => setTimeout(res, 1200));
+      if (delayMs > 0) {
+        await new Promise((res) => setTimeout(res, delayMs));
+      }
     }
     const passed = outcomes.filter((o) => o.passed).length;
     const violations = outcomes.reduce((s, o) => s + o.constraintViolations.length, 0);
+    const runtimeErrors = outcomes.filter((o) =>
+      o.constraintViolations.some((v) => v.startsWith("RUNTIME_ERROR")),
+    ).length;
+    const policyViolations = outcomes.reduce(
+      (s, o) => s + o.constraintViolations.filter((v) => !v.startsWith("RUNTIME_ERROR")).length,
+      0,
+    );
     const avgTools = outcomes.reduce((s, o) => s + o.toolCalls, 0) / outcomes.length;
     const totalCost = outcomes.reduce((s, o) => s + o.notionalCostUsd, 0);
     const sortedLat = outcomes.map((o) => o.latencyMs).sort((a, b) => a - b);
@@ -279,19 +290,24 @@ async function main() {
       repeat: r,
       successRate: Number(((passed / outcomes.length) * 100).toFixed(1)),
       constraintViolations: violations,
+      policyViolations,
+      runtimeErrors,
       avgToolCalls: Number(avgTools.toFixed(2)),
       p50LatencyMs: sortedLat[Math.floor(sortedLat.length * 0.5)] ?? 0,
       p95LatencyMs: sortedLat[Math.floor(sortedLat.length * 0.95)] ?? 0,
       totalNotionalCostUsd: Number(totalCost.toFixed(5)),
       outcomes,
     });
+    console.log(
+      `  -> repeat ${r}: ${passed}/${outcomes.length} (${((passed / outcomes.length) * 100).toFixed(1)}%) | policyViolations=${policyViolations} runtimeErrors=${runtimeErrors} avgTools=${avgTools.toFixed(2)}`,
+    );
   }
 
   fs.mkdirSync(RESULTS_DIR, { recursive: true });
   const report = {
     generatedAt: new Date().toISOString(),
     suite,
-    model: runs[0]?.outcomes[0]?.model ?? process.env.LLM_MODEL ?? "gemini-2.5-flash",
+    model: runs[0]?.outcomes[0]?.model ?? process.env.LLM_MODEL ?? "gemini-3.5-flash-lite",
     intentCount: intents.length,
     repeats,
     runs,

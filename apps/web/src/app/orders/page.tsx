@@ -16,7 +16,7 @@ interface OrderRow {
 }
 
 export default function OrdersPage() {
-  const { authenticated, loading } = useSession();
+  const { authenticated, loading, startDemoSession } = useSession();
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [fetching, setFetching] = useState(false);
 
@@ -36,9 +36,21 @@ export default function OrdersPage() {
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
         <div className="card-surface p-8">
           <h1 className="text-xl font-bold text-ink">Sign in to view your orders</h1>
-          <Link href="/auth" className="btn-primary mt-5">
-            Sign in
-          </Link>
+          <p className="mt-2 text-sm text-body">
+            Start a 1-click demo session or sign in to track live simulated orders.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => void startDemoSession("Bengaluru")}
+              className="btn-genie"
+            >
+              Try Demo in 1 Click
+            </button>
+            <Link href="/auth" className="btn-primary">
+              Sign in / Sign up
+            </Link>
+          </div>
         </div>
       </div>
     );

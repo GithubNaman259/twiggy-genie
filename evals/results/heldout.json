@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T20:14:28.967Z",
+  "generatedAt": "2026-12-26T14:22:19.431Z",
   "suite": "heldout",
   "model": "gemini-3.5-flash-lite",
   "intentCount": 6,
@@ -7,84 +7,86 @@
   "runs": [
     {
       "repeat": 1,
-      "successRate": 83.3,
+      "successRate": 100,
       "constraintViolations": 0,
-      "avgToolCalls": 4,
-      "p50LatencyMs": 18166,
-      "p95LatencyMs": 24356,
-      "totalNotionalCostUsd": 0.00999,
+      "policyViolations": 0,
+      "runtimeErrors": 0,
+      "avgToolCalls": 3.33,
+      "p50LatencyMs": 9323,
+      "p95LatencyMs": 26778,
+      "totalNotionalCostUsd": 0.01527,
       "outcomes": [
         {
           "intentId": "H1",
           "passed": true,
           "constraintViolations": [],
           "categoryChecksPassed": true,
-          "latencyMs": 23135,
-          "toolCalls": 6,
-          "promptTokens": 20156,
-          "completionTokens": 228,
+          "latencyMs": 9323,
+          "toolCalls": 3,
+          "promptTokens": 21216,
+          "completionTokens": 287,
           "model": "gemini-3.5-flash-lite",
-          "notionalCostUsd": 0.0021068000000000003
+          "notionalCostUsd": 0.0022364
         },
         {
           "intentId": "H2",
-          "passed": false,
+          "passed": true,
           "constraintViolations": [],
-          "categoryChecksPassed": false,
-          "latencyMs": 24356,
+          "categoryChecksPassed": true,
+          "latencyMs": 26778,
           "toolCalls": 7,
-          "promptTokens": 23252,
-          "completionTokens": 240,
+          "promptTokens": 47933,
+          "completionTokens": 434,
           "model": "gemini-3.5-flash-lite",
-          "notionalCostUsd": 0.0024212
+          "notionalCostUsd": 0.004966900000000001
         },
         {
           "intentId": "H3",
           "passed": true,
           "constraintViolations": [],
           "categoryChecksPassed": true,
-          "latencyMs": 12050,
+          "latencyMs": 4861,
           "toolCalls": 1,
-          "promptTokens": 5249,
-          "completionTokens": 86,
+          "promptTokens": 5409,
+          "completionTokens": 72,
           "model": "gemini-3.5-flash-lite",
-          "notionalCostUsd": 0.0005593
+          "notionalCostUsd": 0.0005697
         },
         {
           "intentId": "H4",
           "passed": true,
           "constraintViolations": [],
           "categoryChecksPassed": true,
-          "latencyMs": 2214,
+          "latencyMs": 3972,
           "toolCalls": 1,
-          "promptTokens": 2584,
-          "completionTokens": 62,
+          "promptTokens": 2664,
+          "completionTokens": 67,
           "model": "gemini-3.5-flash-lite",
-          "notionalCostUsd": 0.0002832
+          "notionalCostUsd": 0.0002932
         },
         {
           "intentId": "H5",
           "passed": true,
           "constraintViolations": [],
           "categoryChecksPassed": true,
-          "latencyMs": 8996,
+          "latencyMs": 5955,
           "toolCalls": 1,
-          "promptTokens": 7076,
-          "completionTokens": 260,
+          "promptTokens": 7236,
+          "completionTokens": 313,
           "model": "gemini-3.5-flash-lite",
-          "notionalCostUsd": 0.0008116000000000001
+          "notionalCostUsd": 0.0008488
         },
         {
           "intentId": "H6",
           "passed": true,
           "constraintViolations": [],
           "categoryChecksPassed": true,
-          "latencyMs": 18166,
-          "toolCalls": 8,
-          "promptTokens": 37379,
-          "completionTokens": 169,
+          "latencyMs": 19624,
+          "toolCalls": 7,
+          "promptTokens": 62893,
+          "completionTokens": 176,
           "model": "gemini-3.5-flash-lite",
-          "notionalCostUsd": 0.0038055000000000007
+          "notionalCostUsd": 0.006359700000000001
         }
       ]
     }

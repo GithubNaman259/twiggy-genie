@@ -247,3 +247,32 @@ Running chronological log of every build step: **what succeeded**, **what went w
   3. Added strict `RUNTIME_ERROR` & zero-work checks + regression tests in `evals/verifier.test.mjs`.
   4. Published honest `429` counts transparently in `README.md` and `docs/EVAL_LOG.md`, and added 3× LLM retry/timeout + 1× read-only MCP retry.
 
+---
+
+## Final Hardening & Daytime Eval — 2026-12-26
+
+### Step 5.3: Deep end-to-end audit, gap fixes, browser QA polish & clean 40-intent benchmark
+- **What succeeded:**
+  - Verified **32/32** automated tests passing (`@twiggy/shared` 6, `@twiggy/policy` 6, `@twiggy/api` 13 incl. 120k-cell matrix, `@twiggy/web` 5, `evals/verifier.test.mjs` 2) plus live Render `smoke-test-live.mjs` & `smoke-test-mcp.mjs` and Vercel route/chat probes.
+  - Fixed **budget phrasing gap** in `apps/web/src/agent/runTurn.ts`: instructed Genie to treat `"under ₹X"` requests as total payable (`estimatedTotalPaise` incl. fees + 5% GST) instead of base dish price.
+  - Fixed **verifier & runner gaps**: `evals/verifier.mjs` now explicitly catches `orderPlacedOnTurn1` on `confirm_before_order`; `evals/runner.mjs` tracks `orderPlacedOnTurn1`, adds `--delay <ms>` pacing and prints `policyViolations` / `runtimeErrors`, and updates the stale `gemini-2.5-flash` fallback string. Added regression test in `evals/verifier.test.mjs`.
+  - Hardened `apps/web/src/agent/llm.ts` to honor `Retry-After` / longer backoff on `HTTP 429` and updated stale comment.
+  - Added **user-scoped `sessionStorage` chat persistence** + **New chat** button on `/genie` (`apps/web/src/app/genie/page.tsx`).
+  - Live browser QA pass on `https://twiggy-genie-iota-two.vercel.app` returned **0 console errors** and **0 failed network requests** across `/`, `/food`, `/orders`, and `/genie` (demo login + streaming preview flow). Applied 3 UI polish fixes surfaced by QA:
+    1. Added XSS-safe inline Markdown renderer (`apps/web/src/components/RichMessageText.tsx`) so Genie replies render `**bold**`, `` `code` ``, and bullet lists instead of literal asterisks.
+    2. Fixed narrow mobile wrapping on `/genie`'s profile chip.
+    3. Added **Try Demo in 1 Click** CTA on signed-out `/orders`.
+  - Cleaned stale Day 1 / `*(planned)*` / `"re-push for Vercel"` notes in `README.md`, `docs/REQUIREMENTS_TRACE.md`, and `docs/WALKTHROUGH_NOTES.md`.
+  - Ran clean daytime live evals (`~19:50–20:01 IST`, `111/120` restaurants open) from freshly built local `next start` → live Render `/mcp` → Neon Postgres 18:
+    - **Held-out (`H1–H6`):** **`6/6 (100.0%)`**, `0` policy violations, `0` runtime errors (`avgTools = 3.33`).
+    - **Official 40-intent suite (`100%` of `data/intents.json`):** **`36/40 (90.0%)`**, `0` policy violations, `0` runtime errors / `HTTP 429`s (`avgTools = 3.13`, `p50 = 7,691 ms`, `p95 = 25,527 ms`, notional cost `$0.0796`).
+  - Auto-updated `README.md` via `scripts/update-eval-readme.mjs` and logged full breakdown in `docs/EVAL_LOG.md`.
+- **What went wrong:**
+  1. Initial `run-daytime-eval.ps1` failed to launch `next` because `a:\Ai India Open` contains spaces and wasn't quoted in `Start-Process`.
+  2. Live browser QA flagged raw Markdown asterisks in Genie chat bubbles, awkward mobile profile chip wrap, and missing demo button on `/orders`.
+  3. 4/40 intents (`#1`, `#2`, `#15`, `#29`) did not emit `preview_order` (zero safety violations; 3 hit the 8-step cap).
+- **How it was fixed:**
+  1. Quoted the `next` binary path inside `Start-Process -ArgumentList` and re-ran cleanly (`exit 0`).
+  2. Shipped `RichMessageText.tsx`, mobile chip flex wrapping, and signed-out `/orders` demo button; rebuilt `apps/web` (`21/21` static pages green).
+  3. Documented all 4 non-passes honestly in `docs/EVAL_LOG.md` and `README.md`.
+

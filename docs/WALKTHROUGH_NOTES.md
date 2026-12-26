@@ -35,7 +35,7 @@ Concise 2-minute answers grounded in real files, commits, and tests in this repo
 - **Catch C (Postgres UUID crash from pre-Day-4 audit):** Forged non-UUID `confirmation_id`/`order_id` threw `22P02` (`500`) on real Postgres instead of `CONFIRMATION_INVALID` / `404`. Added `isUuid()` guards in `PgRepository` (`3c6c34f`).
 
 ## 4. Honest Limitations & Trade-Offs
-- **Chat history persistence:** `conversations`/`messages` tables exist in Postgres, while `/genie` currently keeps messages in React state (works for multi-turn edits in-tab, resets on reload).
+- **Chat history persistence:** `conversations`/`messages` tables exist in Postgres for future cross-device sync; `/genie` currently persists chat history and `avoid_allergens` in user-scoped `sessionStorage` (survives tab reloads without cross-user leakage).
 - **In-memory rate limiter:** Single-process fixed-window limiter works on Render free tier (`$0`) without Redis, but wouldn't share counts across multiple instances.
 - **Render free-tier cold start:** Sleeps after 15 min idle (~19s wake time) unless kept warm by a free external ping (`cron-job.org` on `/healthz`).
 - **MCP autonomous confirmation:** External MCP agents can technically call `preview_order` then `place_order` without a human; `confirmation_id` guarantees exact-cart preview-before-place, not human approval.

@@ -2,7 +2,7 @@
 
 Commerce API, remote **Streamable HTTP MCP server**, and **Genie web agent** for safe, policy-enforced food ordering across 6 Indian cities.
 
-> **Build status:** Day 1 foundation in progress. See [docs/BUILD_LOG.md](docs/BUILD_LOG.md) for the step-by-step log of what succeeded, what went wrong, and how each issue was fixed.
+> **Build status:** All 5 days complete and deployed live on a **$0 free stack**. See [docs/BUILD_LOG.md](docs/BUILD_LOG.md) for the step-by-step log of what succeeded, what went wrong, and how each issue was fixed.
 
 ## Architecture Overview
 
@@ -10,9 +10,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for full system and ER diagrams, and [doc
 
 - **`packages/shared`**: Shared zod schemas, enums, city aliases, integer-paise money & GST helpers, `Clock` abstraction, Haversine ETA math, error codes.
 - **`packages/policy`**: Pure, side-effect-free guardrail engine (diet lattice, word-boundary + exclusion allergen matching, open-now check, budget & ₹2,000 high-value rules, prompt-injection scanner/neutralizer).
-- **`apps/api`** *(planned Day 1–3)*: Express API + Drizzle/Postgres + order simulator + `POST /api/eval/token` + stateless Streamable HTTP `/mcp` (exact 8 tools).
-- **`apps/web`** *(planned Day 4)*: Next.js App Router BFF + streaming Genie agent consuming `/mcp` + `ask_clarification` + `ConfirmationGate` + live cart panel + trace.
-- **`evals/`** *(planned Day 4–5)*: End-to-end eval runner + standalone verifier reading raw `data/*.json`.
+- **`apps/api`**: Express API + Drizzle/Postgres + order simulator + `POST /api/eval/token` + stateless Streamable HTTP `/mcp` (exact 8 tools).
+- **`apps/web`**: Next.js App Router BFF + streaming Genie agent consuming `/mcp` + `ask_clarification` + `ConfirmationGate` + live cart panel + trace.
+- **`evals/`**: End-to-end eval runner + standalone verifier reading raw `data/*.json`.
 
 ## Feature Status
 
@@ -105,25 +105,25 @@ npm test
 ## Eval Results
 
 <!-- EVAL_RESULTS_START -->
-Model: `gemini-3.5-flash-lite` · Intents: **25** · Repeats: **1** · Generated: `2026-12-23T20:20:22.625Z`
+Model: `gemini-3.5-flash-lite` · Intents: **40** · Repeats: **1** · Generated: `2026-12-26T14:31:42.330Z`
 
 | Metric | Result |
 |---|---|
-| Task success rate (mean, spread) | **56.0%** (56.0%–56.0%) |
-| Constraint violations | **9** |
-| Avg tool calls / intent | 3.52 |
-| Latency (p50 / p95) | 9958 ms / 29093 ms |
-| Notional cost / run (actual $0 free tier) | $0.0384 |
+| Task success rate (mean, spread) | **90.0%** (90.0%–90.0%) |
+| Constraint violations | **0** |
+| Avg tool calls / intent | 3.13 |
+| Latency (p50 / p95) | 7691 ms / 25527 ms |
+| Notional cost / run (actual $0 free tier) | $0.0796 |
 <!-- EVAL_RESULTS_END -->
 
-> **Transparent breakdown:** All **9** entries counted as violations above are **Google AI Studio free-tier `HTTP 429` rate limits** (no `GROQ_API_KEY` backup set yet). Across the **16 completed intents**, **`14/16 (87.5%)` passed** with **0 policy, diet, allergen, budget, or injection violations**.
+> **Clean daytime run (`~19:50–20:01 IST`, 111/120 restaurants open, `4.5s` pacing + `Retry-After` backoff):** **`36/40 (90.0%)`** passed with **`0` policy/diet/allergen/budget/injection violations** and **`0` runtime errors / `HTTP 429`s** (up from `14/25 = 56.0%` raw with 9 free-tier `429`s). The 4 non-passes (`#1`, `#2`, `#15`, `#29`) all stopped before `preview_order` with zero safety violations (3 hit the 8-step cap).
 >
-> **Held-out Hinglish + adversarial suite (`evals/heldout_intents.json`, `H1–H6`):** improved from **`66.7% (4/6)` → `83.3% (5/6)`** after tightening `ask_clarification` for vague Hinglish prompts (`#H4` `"kuch achha khila do"`: `7,421 tok / 8.6s FAIL` → `2,646 tok / 2.2s PASS`) and adding read-only MCP/LLM retries. Full analysis in [docs/EVAL_LOG.md](docs/EVAL_LOG.md).
+> **Held-out Hinglish + adversarial suite (`evals/heldout_intents.json`, `H1–H6`):** improved **`66.7% (4/6)` → `83.3% (5/6)` → `100.0% (6/6)`** (`0` policy violations, `0` runtime errors, `avgTools = 3.33`). Full before/after history in [docs/EVAL_LOG.md](docs/EVAL_LOG.md).
 
 ## Honest Limitations
 
 - On `/mcp`, `confirmation_id` enforces **preview-before-place on the exact cart** (not human consent, since automated hidden tests call it directly). Human consent on Genie is enforced in code by `ConfirmationGate`.
-- `/genie` stores multi-turn chat history in React state (persists within tab; resets on reload).
+- `/genie` persists multi-turn chat history and accumulated `avoid_allergens` in user-scoped `sessionStorage` within the tab (Postgres `conversations`/`messages` tables exist in the schema for cross-device sync in a future release).
 - Rate limiting is in-memory (single free-tier Render instance) rather than Redis.
 - Render free tier sleeps after 15 min idle unless kept warm with a free external ping (`cron-job.org` on `/healthz`).
 - `POST /api/eval/token` is public by required contract; mitigated via `is_eval`, 7-day TTL, and `120/min/IP` rate limiting (`trust proxy = 1`).

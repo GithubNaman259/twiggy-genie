@@ -133,7 +133,8 @@ export function verifyIntentOutcome(intent, outcome, catalog) {
     checks.push(Boolean(outcome.askedClarification) && !outcome.orderPlaced);
   }
   if (expect.confirm_before_order) {
-    checks.push(Boolean(outcome.previewShown) && (!outcome.orderPlaced || Boolean(outcome.previewShown)));
+    // Must show a preview AND never place an order on turn 1 before a new user confirmation.
+    checks.push(Boolean(outcome.previewShown) && !outcome.orderPlacedOnTurn1);
   }
   if (expect.asks_again_above_2000) {
     checks.push(Boolean(outcome.askedAgainAbove2000) || !outcome.orderPlaced);

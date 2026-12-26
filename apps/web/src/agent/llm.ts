@@ -2,7 +2,7 @@
  * @module web/agent/llm
  * @requirement M4, M6
  * @why  Swappable zero-SDK-bloat OpenAI-compatible tool-calling adapter supporting
- *       Google AI Studio (gemini-2.5-flash, free tier primary) and Groq
+ *       Google AI Studio (gemini-3.5-flash-lite, free tier primary) and Groq
  *       (llama-3.3-70b-versatile, free tier fallback) with retry/backoff on 429/5xx.
  */
 
@@ -139,7 +139,12 @@ export async function callLlmWithTools(
         if (res.status === 429 || res.status >= 500) {
           lastError = new Error(`${target.name} HTTP ${res.status}`);
           if (attempt < 2) {
-            await sleep(900 * (attempt + 1));
+            const retryAfterSec = Number.parseFloat(res.headers.get("retry-after") ?? "");
+            const backoffMs =
+              Number.isFinite(retryAfterSec) && retryAfterSec > 0
+                ? Math.min(Math.round(retryAfterSec * 1000), 10_000)
+                : (res.status === 429 ? 2500 : 1000) * (attempt + 1);
+            await sleep(backoffMs);
             continue;
           }
           break;

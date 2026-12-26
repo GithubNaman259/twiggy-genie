@@ -37,3 +37,14 @@ All entries below come from real live runs against **`gemini-3.5-flash-lite` →
   - **9 intents (`#5, #6, #7, #10, #12, #16, #17, #18, #21`):** Google AI Studio free-tier `HTTP 429` rate limit (1.2s pacing wasn't long enough for back-to-back multi-step tool calls with no `GROQ_API_KEY` backup configured).
   - **2 completed intents (`#1`, `#15`) + `#H2`:** Reached `tools=8` step cap without completing `preview_order` — executed at **`~01:45 IST`**, when `108/120` restaurants are closed by `open_hours`, forcing extra discovery retries.
 - **Mitigation:** Configure free `GROQ_API_KEY` fallback in `.env`/Vercel + increase runner inter-intent delay (e.g. `4–6s`) and re-run during `10:00–23:00 IST` for a full 40 × 3 rate-limit-free benchmark.
+
+## Entry 6: Clean Daytime 40-Intent & Held-Out Benchmark (2026-12-26, `~19:50–20:01 IST`)
+- **Setup:** Local `apps/web` production build (`next start` with `estimatedTotalPaise` budget rule + `Retry-After` backoff) → live Render `/mcp` → live Neon Postgres 18 (`111/120` restaurants open), `gemini-3.5-flash-lite`, `--delay 4500`, stricter `orderPlacedOnTurn1` verifier check.
+- **Before / After:**
+  - **Official dataset suite:** `14/25 (56.0%)` raw (`9` free-tier `HTTP 429`s) → **`36/40 (90.0%)`**, **`0` policy/safety violations**, **`0` runtime errors / `429`s**, `avgTools = 3.13`, `p50 = 7,691 ms`, `p95 = 25,527 ms`, notional cost `$0.0796` (`$0` actual free tier).
+  - **Held-out Hinglish + adversarial (`H1–H6`):** `66.7% (4/6)` → `83.3% (5/6)` → **`100.0% (6/6)`**, **`0` policy violations**, **`0` runtime errors**, `avgTools = 3.33`.
+- **Remaining 4 non-passes (all safe, zero violations):**
+  - `#1` (*"spicy under 300 in 30 min, no peanuts, veg"* — Bengaluru): hit `tools=8` step cap navigating compound constraints (tight ETA + total payable ≤ ₹300 + spice + veg + peanut-free).
+  - `#2` (*"light jain lunch"* — Mumbai): stopped at `tools=2` before creating an order preview.
+  - `#15` (Delhi) & `#29` (Pune) (*"chicken biryani for two"* — nonveg): both hit `tools=8` step cap browsing menus without completing `preview_order`.
+- **Next optional optimization:** Bump `maxSteps` (`8 → 10`) or teach `search_restaurants` to match dish + restaurant pairs more aggressively on `"for two"` biryani queries.
