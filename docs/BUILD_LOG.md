@@ -276,3 +276,8 @@ Running chronological log of every build step: **what succeeded**, **what went w
   2. Shipped `RichMessageText.tsx`, mobile chip flex wrapping, and signed-out `/orders` demo button; rebuilt `apps/web` (`21/21` static pages green).
   3. Documented all 4 non-passes honestly in `docs/EVAL_LOG.md` and `README.md`.
 
+### Step 5.4: Fix GitHub Actions CI step order (`build` before `typecheck` & `test`)
+- **What succeeded:** Spotted from GitHub Actions screenshot that all runs (`CI #1`–`CI #11`) failed in ~17–41s. Fixed `.github/workflows/ci.yml` to run `npm run build` **before** `npm run typecheck` and `npm test`, added `npm run eval:verifier-test`, and set explicit `permissions: contents: read` on the `secrets` (`gitleaks`) job.
+- **What went wrong:** On a clean CI checkout (`dist/` is gitignored), running `npm run typecheck` before `npm run build` fails because `@twiggy/policy` and `@twiggy/api` import compiled declarations from `./dist/index.d.ts` (it worked locally only because `dist/` was already built).
+- **How it was fixed:** Reordered CI to `Install -> Build -> Typecheck -> Test -> Eval verifier tests` and committed cleanly.
+
