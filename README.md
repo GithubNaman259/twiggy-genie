@@ -1,5 +1,8 @@
 # Twiggy Genie
 
+> **Live Website (Try Genie in 1 Click — incognito-ready):** **https://twiggy-genie-iota-two.vercel.app**
+> **Commerce API:** https://twiggy-genie-api-e627.onrender.com · **Remote MCP (`/mcp`):** https://twiggy-genie-api-e627.onrender.com/mcp
+
 Commerce API, remote **Streamable HTTP MCP server**, and **Genie web agent** for safe, policy-enforced food ordering across 6 Indian cities.
 
 > **Build status:** All 5 days complete and deployed live on a **$0 free stack**. See [docs/BUILD_LOG.md](docs/BUILD_LOG.md) for the step-by-step log of what succeeded, what went wrong, and how each issue was fixed.
