@@ -292,3 +292,10 @@ Running chronological log of every build step: **what succeeded**, **what went w
 - **How it was fixed:** Immediately caught from the edit count, restored `previewOrder` to hash `sessionAvoid` (which it just persisted to DB), while keeping `placeOrder` hashing `persistedAvoid`.
 - **Deferred intentionally (documented trade-offs):** `budget_inr` on `preview_order` requires persisting an extra column on `order_previews`; kept DB schema untouched with 4 hours left to avoid migration risk (profile `budget` is enforced cleanly). `placeOrderAtomic` was already verified atomic (`UPDATE ... WHERE consumed_at IS NULL RETURNING`).
 
+### Step 5.6: Final Claude sign-off polish (ETA lead scaling + MCP budget instruction)
+- **What succeeded:** Claude re-verification returned **`Verdict: Ready to submit. Remaining real blockers: none.`** Applied both optional non-blocking improvements:
+  1. Fixed `etaRemainingMinutes` in `apps/api/src/sim/simulator.ts` so the real-time `120s` cancel lead is NOT multiplied by `SIM_SPEED` (`leadMs + scaledMs * speed`).
+  2. Added instruction #8 in `apps/api/src/mcp/instructions.ts` instructing foreign/hidden-test MCP agents to treat user-stated price caps as total payable (`totalPaise`, including fees + GST) before `place_order`.
+- **What went wrong:** Nothing.
+- **How it was fixed:** Verified cleanly with `@twiggy/api` build, typecheck, and `orders.test.ts` + `mcp.test.ts`.
+

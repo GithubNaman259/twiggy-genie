@@ -97,9 +97,10 @@ export function deriveOrderState(order: SimulatorOrderInput, now: Date): Derived
     });
   }
 
-  const remainingMs = Math.max(0, deliveredAt.getTime() - nowMs);
+  const leadMs = Math.max(0, prepAt.getTime() - nowMs);
+  const scaledMs = Math.max(0, deliveredAt.getTime() - Math.max(nowMs, prepAt.getTime()));
   const etaRemainingMinutes =
-    currentStatus === "DELIVERED" ? 0 : Math.ceil((remainingMs * speed) / 60_000);
+    currentStatus === "DELIVERED" ? 0 : Math.ceil((leadMs + scaledMs * speed) / 60_000);
 
   return {
     status: currentStatus,
