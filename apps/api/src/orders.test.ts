@@ -431,15 +431,15 @@ describe("Day 2 cart, confirmation, simulator & isolation", () => {
       .set("Authorization", `Bearer ${userB}`);
     expect(probeSse.status).toBe(404);
 
-    // Fake-clock lifecycle progression
+    // Fake-clock lifecycle progression (PLACED 0..60s, ACCEPTED 60..120s real-time regardless of SIM_SPEED)
     const s0 = await request(h.app).get(`/api/orders/${orderId}`).set("Authorization", `Bearer ${userA}`);
     expect(s0.body.status).toBe("PLACED");
 
-    h.clock.advanceMinutes(2);
+    h.clock.advanceMinutes(1);
     const s1 = await request(h.app).get(`/api/orders/${orderId}`).set("Authorization", `Bearer ${userA}`);
     expect(s1.body.status).toBe("ACCEPTED");
 
-    h.clock.advanceMinutes(2);
+    h.clock.advanceMinutes(1);
     const s2 = await request(h.app).get(`/api/orders/${orderId}`).set("Authorization", `Bearer ${userA}`);
     expect(s2.body.status).toBe("PREPARING");
 
@@ -495,5 +495,36 @@ describe("Day 2 cart, confirmation, simulator & isolation", () => {
     expect(prefsB.status).toBe(200);
     expect(prefsB.body.orderCount).toBe(0);
     expect(prefsB.body.usualPrompt).toBeNull();
+
+    // Fail-closed validation: invalid avoid_allergens must return 400 INVALID_INPUT (never silently drop!)
+    const badPreview = await request(h.app)
+      .post("/api/orders/preview")
+      .set("Authorization", `Bearer ${userA}`)
+      .send({ avoid_allergens: "peanut" });
+    expect(badPreview.status).toBe(400);
+    expect(badPreview.body.error.code).toBe("INVALID_INPUT");
+
+    const badPlace = await request(h.app)
+      .post("/api/orders")
+      .set("Authorization", `Bearer ${userA}`)
+      .send({ confirmation_id: "00000000-0000-0000-0000-000000000000", avoid_allergens: "peanut" });
+    expect(badPlace.status).toBe(400);
+    expect(badPlace.body.error.code).toBe("INVALID_INPUT");
+
+    // Additive safe extraAvoid passed only at place_order must NOT trigger spurious CART_CHANGED
+    await request(h.app)
+      .post("/api/cart/items")
+      .set("Authorization", `Bearer ${userA}`)
+      .send({ dish_id: h.safeVegDish.id, quantity: 1 });
+    const pExtra = await request(h.app)
+      .post("/api/orders/preview")
+      .set("Authorization", `Bearer ${userA}`)
+      .send({});
+    expect(pExtra.status).toBe(200);
+    const oExtra = await request(h.app)
+      .post("/api/orders")
+      .set("Authorization", `Bearer ${userA}`)
+      .send({ confirmation_id: pExtra.body.confirmationId, avoid_allergens: ["shellfish"] });
+    expect(oExtra.status).toBe(201);
   });
 });

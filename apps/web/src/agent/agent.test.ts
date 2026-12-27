@@ -39,6 +39,7 @@ describe("agent/confirmationGate", () => {
     expect(isCleanAffirmative("ok but swap paneer for something less spicy")).toBe(false);
     expect(isCleanAffirmative("nahi cancel")).toBe(false);
     expect(isCleanAffirmative("yes?")).toBe(false);
+    expect(isCleanAffirmative("done")).toBe(false);
   });
 
   it("blocks same-turn, missing-preview, mismatched-id, and enforces HIGH_VALUE second confirm", () => {
@@ -86,6 +87,17 @@ describe("agent/confirmationGate", () => {
     });
     expect(firstHigh.allowed).toBe(false);
     expect(firstHigh.needsHighValueSecondConfirm).toBe(true);
+
+    // Same-turn retry after HIGH_VALUE prompt MUST remain blocked until a new user turn!
+    const sameTurnHighRetry = evaluateConfirmationGate({
+      pendingPreview: { ...highValuePreview, highValuePrompted: true },
+      requestedConfirmationId: "conf-2",
+      userMessage: "yes",
+      previewShownInThisTurn: false,
+      highValuePromptedInThisTurn: true,
+    });
+    expect(sameTurnHighRetry.allowed).toBe(false);
+    expect(sameTurnHighRetry.needsHighValueSecondConfirm).toBe(true);
 
     // Second confirmation after prompting succeeds with all required acks.
     const secondHigh = evaluateConfirmationGate({

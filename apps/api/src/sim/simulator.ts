@@ -29,7 +29,9 @@ export interface DerivedOrderState {
   readonly reachedEvents: ReadonlyArray<{ readonly status: OrderStatus; readonly at: Date }>;
 }
 
-const ACCEPT_BASE_MINUTES = 2;
+// Real-time cancel window (NOT divided by SIM_SPEED) so agents always have >= 2 min to cancel.
+const ACCEPT_REAL_SECONDS = 60;
+const PREP_START_REAL_SECONDS = 120;
 const HANDOFF_BUFFER_MINUTES = 5;
 
 function addScaledMinutes(base: Date, minutes: number, simSpeed: number): Date {
@@ -40,19 +42,16 @@ function addScaledMinutes(base: Date, minutes: number, simSpeed: number): Date {
 
 /**
  * Computes the deterministic lifecycle state of an order at `now`.
+ * PLACED (0..60s) and ACCEPTED (60..120s) run in real time so cancel_order never races SIM_SPEED.
  */
 export function deriveOrderState(order: SimulatorOrderInput, now: Date): DerivedOrderState {
   const speed = Math.max(1, order.simSpeed);
-  const acceptAt = addScaledMinutes(order.placedAt, ACCEPT_BASE_MINUTES, speed);
-  const prepAt = addScaledMinutes(order.placedAt, ACCEPT_BASE_MINUTES + 1, speed);
-  const outAt = addScaledMinutes(
-    order.placedAt,
-    ACCEPT_BASE_MINUTES + 1 + Math.max(1, order.prepMinutes),
-    speed,
-  );
+  const acceptAt = new Date(order.placedAt.getTime() + ACCEPT_REAL_SECONDS * 1000);
+  const prepAt = new Date(order.placedAt.getTime() + PREP_START_REAL_SECONDS * 1000);
+  const outAt = addScaledMinutes(prepAt, Math.max(1, order.prepMinutes), speed);
   const deliveredAt = addScaledMinutes(
-    order.placedAt,
-    ACCEPT_BASE_MINUTES + 1 + Math.max(1, order.prepMinutes) + Math.max(1, order.travelMinutes) + HANDOFF_BUFFER_MINUTES,
+    prepAt,
+    Math.max(1, order.prepMinutes) + Math.max(1, order.travelMinutes) + HANDOFF_BUFFER_MINUTES,
     speed,
   );
 

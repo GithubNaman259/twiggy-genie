@@ -30,7 +30,7 @@ export interface GateDecision {
 }
 
 const AFFIRMATIVE_RE =
-  /^\s*(yes|yep|yeah|yup|ok|okay|sure|confirm|confirmed|go\s+ahead|place\s+it|order\s+it|order\s+kar\s+do|haan|ha|han|theek\s+hai|kar\s+do|book\s+it|proceed|looks\s+good|sounds\s+good|done)([,\s]+(yes|ok|okay|please|go\s+ahead|confirm|place\s+it|order\s+it|kar\s+do|order\s+kar\s+do|book\s+it|proceed|bhai|ji))*[\s!.]*$/i;
+  /^\s*(yes|yep|yeah|yup|ok|okay|sure|confirm|confirmed|go\s+ahead|place\s+it|order\s+it|order\s+kar\s+do|haan|ha|han|theek\s+hai|kar\s+do|book\s+it|proceed|looks\s+good|sounds\s+good)([,\s]+(yes|ok|okay|please|go\s+ahead|confirm|place\s+it|order\s+it|kar\s+do|order\s+kar\s+do|book\s+it|proceed|bhai|ji))*[\s!.]*$/i;
 
 // Reject any message that looks like an edit, hesitation, negation, or question.
 const MODIFICATION_OR_NEGATION_RE =
@@ -52,9 +52,16 @@ export function evaluateConfirmationGate(input: {
   userMessage: string;
   uiAction?: ConfirmationAction | null;
   previewShownInThisTurn: boolean;
+  highValuePromptedInThisTurn?: boolean;
 }): GateDecision {
-  const { pendingPreview, requestedConfirmationId, userMessage, uiAction, previewShownInThisTurn } =
-    input;
+  const {
+    pendingPreview,
+    requestedConfirmationId,
+    userMessage,
+    uiAction,
+    previewShownInThisTurn,
+    highValuePromptedInThisTurn = false,
+  } = input;
 
   if (!pendingPreview) {
     return {
@@ -114,11 +121,11 @@ export function evaluateConfirmationGate(input: {
     };
   }
 
-  // High-value orders require a second distinct affirmative after the high-value prompt.
-  if (requiresHighValue && !pendingPreview.highValuePrompted) {
+  // High-value orders require a second distinct affirmative in a NEW user turn after prompting.
+  if (requiresHighValue && (!pendingPreview.highValuePrompted || highValuePromptedInThisTurn)) {
     return {
       allowed: false,
-      reason: "Order exceeds ₹2,000 (HIGH_VALUE). Ask the user one more time with the exact total amount before placing.",
+      reason: "Order exceeds ₹2,000 (HIGH_VALUE). Ask the user one more time with the exact total amount and wait for a new reply before placing.",
       acknowledged: [],
       needsHighValueSecondConfirm: true,
     };

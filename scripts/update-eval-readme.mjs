@@ -41,13 +41,16 @@ const avgCost = (
   report.runs.reduce((s, r) => s + (r.totalNotionalCostUsd ?? 0), 0) / report.runs.length
 ).toFixed(4);
 
+const successLabel =
+  report.repeats > 1 ? `**${meanRate}%** (${minRate}%–${maxRate}%)` : `**${meanRate}%** (single run)`;
+
 const block = [
   START,
   `Model: \`${report.model}\` · Intents: **${report.intentCount}** · Repeats: **${report.repeats}** · Generated: \`${report.generatedAt}\``,
   "",
   "| Metric | Result |",
   "|---|---|",
-  `| Task success rate (mean, spread) | **${meanRate}%** (${minRate}%–${maxRate}%) |`,
+  `| Task success rate | ${successLabel} |`,
   `| Constraint violations | **${totalViolations}** |`,
   `| Avg tool calls / intent | ${avgTools} |`,
   `| Latency (p50 / p95) | ${avgP50} ms / ${avgP95} ms |`,

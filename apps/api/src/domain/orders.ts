@@ -105,7 +105,14 @@ export class OrderService {
     toolName: string = "preview_order",
   ): Promise<OrderPreviewResponse> {
     const parsed = previewOrderSchema.safeParse(rawInput ?? {});
-    const extraAvoid = parsed.success ? parsed.data.avoid_allergens : [];
+    if (!parsed.success) {
+      throw new DomainError("INVALID_INPUT", "Invalid preview_order parameters.", {
+        httpStatus: 400,
+        hint: "Pass avoid_allergens as an array of strings (e.g. ['peanut']).",
+        details: { issues: parsed.error.issues },
+      });
+    }
+    const extraAvoid = parsed.data.avoid_allergens;
 
     const cart = await this.repo.getCartByUserId(userId);
     if (!cart || cart.items.length === 0) {
@@ -290,9 +297,19 @@ export class OrderService {
   ): Promise<PlaceOrderResponse> {
     const parsed = placeOrderSchema.safeParse(rawInput);
     if (!parsed.success) {
-      throw new DomainError("CONFIRMATION_INVALID", "confirmation_id is required.", {
+      const confirmationMissing = parsed.error.issues.some(
+        (issue) => issue.path[0] === "confirmation_id",
+      );
+      if (confirmationMissing) {
+        throw new DomainError("CONFIRMATION_INVALID", "confirmation_id is required.", {
+          httpStatus: 400,
+          hint: "Call preview_order first to obtain a valid confirmation_id, then show it to the user.",
+        });
+      }
+      throw new DomainError("INVALID_INPUT", "Invalid place_order parameters.", {
         httpStatus: 400,
-        hint: "Call preview_order first to obtain a valid confirmation_id, then show it to the user.",
+        hint: "Pass acknowledged and avoid_allergens as string arrays.",
+        details: { issues: parsed.error.issues },
       });
     }
 
@@ -367,6 +384,9 @@ export class OrderService {
     const restDishes = await this.repo.listDishesByRestaurantId(restaurant.id);
     const dishMap = new Map(restDishes.map((d) => [d.id, d]));
 
+    // Hash persisted cart.sessionAvoidAllergens only (avoid spurious CART_CHANGED on additive extraAvoid at place time);
+    // policy check below still enforces the full union merge(sessionAvoidAllergens, extraAvoid).
+    const persistedAvoid = mergeActiveAllergens([], cart.sessionAvoidAllergens);
     const sessionAvoid = mergeActiveAllergens([], [
       ...cart.sessionAvoidAllergens,
       ...extraAvoid,
@@ -473,7 +493,7 @@ export class OrderService {
         lng: profile.lng,
       },
       requiredAcks: policyResult.requiredAcks,
-      sessionAvoidAllergens: sessionAvoid,
+      sessionAvoidAllergens: persistedAvoid,
     });
     if (currentHash !== preview.cartHash) {
       throw new DomainError(

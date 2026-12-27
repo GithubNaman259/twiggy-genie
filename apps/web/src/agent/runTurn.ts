@@ -177,6 +177,7 @@ export async function runGenieTurn(input: RunGenieTurnInput): Promise<RunGenieTu
 
   let pendingPreview: PendingPreviewState | null = input.pendingPreview;
   let previewShownInThisTurn = false;
+  let highValuePromptedInThisTurn = false;
   let askedClarification = false;
   let toolCallsCount = 0;
   let orderPlaced: RunGenieTurnOutput["orderPlaced"] = null;
@@ -314,10 +315,12 @@ export async function runGenieTurn(input: RunGenieTurnInput): Promise<RunGenieTu
             userMessage: input.userMessage,
             uiAction: input.uiAction,
             previewShownInThisTurn,
+            highValuePromptedInThisTurn,
           });
           if (!gate.allowed) {
             if (gate.needsHighValueSecondConfirm && pendingPreview) {
               pendingPreview = { ...pendingPreview, highValuePrompted: true };
+              highValuePromptedInThisTurn = true;
             }
             const blockedPayload = {
               error: {

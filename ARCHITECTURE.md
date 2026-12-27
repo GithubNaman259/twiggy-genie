@@ -45,7 +45,7 @@ flowchart LR
 
 **Core seam:** MCP and REST are thin adapters over identical domain services. `packages/policy` sits inside the domain layer, so neither adapter nor any LLM can bypass safety rules.
 
-## Planned Data Model (Postgres / Drizzle)
+## Data Model (Postgres / Drizzle)
 
 ```mermaid
 erDiagram
@@ -55,7 +55,9 @@ erDiagram
   users ||--o{ orders : places
   users ||--o{ order_previews : requests
   users ||--o{ conversations : owns
+  users ||--o{ guardrail_log : triggers
   restaurants ||--o{ dishes : serves
+  restaurants ||--|| restaurant_audit : audits
   restaurants ||--o{ carts : fulfills
   restaurants ||--o{ orders : fulfills
   carts ||--o{ cart_items : contains
@@ -65,15 +67,18 @@ erDiagram
 ```
 
 - All money is **integer paise**.
-- Raw restaurant descriptions live in an audit-only column/table excluded from all API/MCP `SELECT` allowlists.
+- Raw restaurant descriptions live strictly in `restaurant_audit`, excluded from all API/MCP `SELECT` allowlists.
+- `order_previews` stores single-use `confirmation_id`, SHA-256 `cart_hash`, `required_acks`, `expires_at`, `consumed_at`, and `order_id`; `guardrail_log` records blocks/warnings/sanitizations.
+- G2 preferences (`GET /api/preferences`) are computed on the fly from non-cancelled `orders` + `order_items` (no separate table).
 - Every user-owned query requires `user_id`; cross-user access returns `404`.
 
 ## Key Invariants
 
 1. **Diet & Allergens (`M5`):** `veg ⊂ eggetarian ⊂ nonveg`; `jain = veg && jain_friendly`. Allergens union profile + session/request `avoid_allergens` (additive only) and **fail closed** when dish allergen data is missing.
-2. **Confirmation Flow (`M3`):** `place_order` verifies ownership → **idempotent replay** → expiry → complete `cart_hash` → `required_acks ⊆ acknowledged` → full policy re-check (TOCTOU) → atomic single-use `consumed_at` + order insert + cart clear in one DB transaction.
-3. **Human Consent (`M4`):** Enforced in Genie by `ConfirmationGate` (requires preview shown + new affirmative user message with negation/edit rejection; explicit second confirmation for `HIGH_VALUE` > ₹2,000). On `/mcp`, `confirmation_id` enforces preview-before-place on the exact cart.
+2. **Confirmation Flow (`M3`):** `place_order` verifies ownership → **idempotent replay** → expiry → full policy re-check (TOCTOU) → complete `cart_hash` → `required_acks ⊆ acknowledged` → atomic single-use `consumed_at` + order insert + cart clear in one DB transaction.
+3. **Human Consent (`M4`):** Enforced in Genie by `ConfirmationGate` (requires preview shown + new affirmative user message with negation/edit rejection; explicit second confirmation in a **new user turn** for `HIGH_VALUE` > ₹2,000). On `/mcp`, `confirmation_id` enforces preview-before-place on the exact cart.
 4. **Prompt-Injection Defense (`M5`):** Flagged free text is replaced with a neutral placeholder (never partially stripped) across restaurant/dish text, and user-provided `cart_items.notes` / preference memory are treated as untrusted data.
+5. **Real-Time Cancel Window (`M2`):** Order states `PLACED` (`0–60s`) and `ACCEPTED` (`60–120s`) run in **real time** (not divided by `SIM_SPEED`), guaranteeing at least a 2-minute cancel window before scaling `PREPARING → OUT_FOR_DELIVERY → DELIVERED`.
 
 ## ADR Index
 

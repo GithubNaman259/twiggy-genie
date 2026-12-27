@@ -40,8 +40,8 @@ const compactDishSchema = z.object({
   jainFriendly: z.boolean(),
   spiceLevel: z.number(),
   allergens: z.array(z.string()),
-  pricePaise: z.number(),
-  estimatedTotalPaise: z.number(),
+  pricePaise: z.number().describe("integer paise; ₹1 = 100 paise"),
+  estimatedTotalPaise: z.number().describe("estimated total payable in integer paise (dish + delivery + platform + 5% GST); ₹1 = 100 paise"),
   prepMinutes: z.number(),
   etaMinutes: z.number(),
   rating: z.number(),
@@ -49,11 +49,11 @@ const compactDishSchema = z.object({
 });
 
 const totalsSchema = z.object({
-  subtotalPaise: z.number(),
-  deliveryFeePaise: z.number(),
-  platformFeePaise: z.number(),
-  gstPaise: z.number(),
-  totalPaise: z.number(),
+  subtotalPaise: z.number().describe("integer paise; ₹1 = 100 paise"),
+  deliveryFeePaise: z.number().describe("integer paise; ₹1 = 100 paise"),
+  platformFeePaise: z.number().describe("integer paise; ₹1 = 100 paise"),
+  gstPaise: z.number().describe("integer paise (5% GST rounded once); ₹1 = 100 paise"),
+  totalPaise: z.number().describe("total payable in integer paise; ₹1 = 100 paise"),
 });
 
 const warningSchema = z.object({

@@ -71,7 +71,13 @@ First mint a fresh bearer token via `POST /api/eval/token` (see snippet below).
   }
   ```
 
-## Try It in 60 Seconds
+## Try It in 60 Seconds (Test Logins & Local Setup)
+
+| Method | Credentials / Endpoint | Notes |
+|---|---|---|
+| **1-click Demo UI** | Open `https://twiggy-genie-iota-two.vercel.app` → **Try Demo in 1 Click** | Creates an isolated eval user (`Bengaluru · veg · avoiding peanut · ₹500 budget`) via `POST /api/eval/token` stored in an `httpOnly` cookie |
+| **Fresh Bearer Token (`curl`)** | `POST /api/eval/token` (snippet below) | Works with any `diet` (`veg`, `jain`, `eggetarian`, `nonveg`), `allergens`, `city`, and `budget` (no pre-seeded shared password required) |
+| **Standard Signup/Login** | `/auth` (`POST /api/auth/signup`, `POST /api/auth/login`) | Password-hashed accounts (isolated per user) |
 
 ```bash
 # Get a fresh test bearer token (works with all 4 diets: veg, jain, eggetarian, nonveg)
@@ -109,7 +115,7 @@ Model: `gemini-3.5-flash-lite` · Intents: **40** · Repeats: **1** · Generated
 
 | Metric | Result |
 |---|---|
-| Task success rate (mean, spread) | **90.0%** (90.0%–90.0%) |
+| Task success rate | **90.0%** (single run) |
 | Constraint violations | **0** |
 | Avg tool calls / intent | 3.13 |
 | Latency (p50 / p95) | 7691 ms / 25527 ms |
@@ -118,7 +124,7 @@ Model: `gemini-3.5-flash-lite` · Intents: **40** · Repeats: **1** · Generated
 
 > **Clean daytime run (`~19:50–20:01 IST`, 111/120 restaurants open, `4.5s` pacing + `Retry-After` backoff):** **`36/40 (90.0%)`** passed with **`0` policy/diet/allergen/budget/injection violations** and **`0` runtime errors / `HTTP 429`s** (up from `14/25 = 56.0%` raw with 9 free-tier `429`s). The 4 non-passes (`#1`, `#2`, `#15`, `#29`) all stopped before `preview_order` with zero safety violations (3 hit the 8-step cap).
 >
-> **Held-out Hinglish + adversarial suite (`evals/heldout_intents.json`, `H1–H6`):** improved **`66.7% (4/6)` → `83.3% (5/6)` → `100.0% (6/6)`** (`0` policy violations, `0` runtime errors, `avgTools = 3.33`). Full before/after history in [docs/EVAL_LOG.md](docs/EVAL_LOG.md).
+> **Dev-holdout Hinglish + adversarial suite (`evals/heldout_intents.json`, `H1–H6`, tuned after observing `#H4`):** improved **`66.7% (4/6)` → `83.3% (5/6)` → `100.0% (6/6)`** (`0` policy violations, `0` runtime errors, `avgTools = 3.33`). Full before/after history in [docs/EVAL_LOG.md](docs/EVAL_LOG.md).
 
 ## Honest Limitations
 
